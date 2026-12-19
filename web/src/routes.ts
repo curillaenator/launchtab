@@ -1,7 +1,8 @@
 import type { RouteObject } from 'react-router';
 import { AppLayout } from '@/layout/AppLayout';
-import { NotesPage } from '@/pages/NotesPage';
 import { NotFoundPage } from '@/pages/NotFoundPage';
+import { NotePage } from '@/notes/NotePage';
+import { NotesPage } from '@/notes/NotesPage';
 import { TabsPage } from '@/tabs/TabsPage';
 
 // Условие вычисляется при сборке, поэтому служебной страницы в ней нет
@@ -21,7 +22,7 @@ export const routes: RouteObject[] = [
     Component: AppLayout,
     children: [
       { index: true, Component: TabsPage },
-      { path: 'notes', Component: NotesPage },
+      { path: 'notes', Component: NotesPage, children: [{ path: ':noteId', Component: NotePage }] },
       ...devRoutes,
       { path: '*', Component: NotFoundPage },
     ],

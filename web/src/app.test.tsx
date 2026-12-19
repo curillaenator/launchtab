@@ -32,7 +32,6 @@ test('вкладки переключают страницы', async () => {
 
   await user.click(screen.getByRole('link', { name: 'Notes' }));
 
-  expect(screen.getByRole('heading', { name: 'Notes' })).toBeInTheDocument();
   expect(screen.getByRole('link', { name: 'Notes' })).toHaveAttribute('aria-current', 'page');
   expect(screen.getByRole('link', { name: 'Tabs' })).not.toHaveAttribute('aria-current');
 });

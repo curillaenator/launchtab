@@ -112,7 +112,43 @@ interface Dictionary {
     logoNotFound: string;
     logoError: string;
   };
-  notes: { empty: string };
+  notes: {
+    guestTitle: string;
+    guestText: string;
+    list: string;
+    space: string;
+    spaceMenu: (name: string) => string;
+    newSpace: string;
+    createSpace: string;
+    renameSpace: string;
+    deleteSpaceTitle: (name: string) => string;
+    deleteSpaceText: (notes: number, published: number) => string;
+    noSpaces: string;
+    emptySpace: string;
+    newNote: string;
+    untitled: string;
+    title: string;
+    noteMenu: (title: string) => string;
+    renameNote: string;
+    rename: string;
+    moveToSpace: string;
+    moveUp: string;
+    moveDown: string;
+    lock: string;
+    unlock: string;
+    locked: string;
+    published: string;
+    delete: string;
+    deleteNoteTitle: (title: string) => string;
+    deleteNoteText: string;
+    deletePublishedText: string;
+    needsNetwork: string;
+    unavailable: string;
+    unavailableText: string;
+    back: string;
+    hideList: string;
+    showList: string;
+  };
   notFound: { title: string; home: string };
 }
 
@@ -268,7 +304,48 @@ export const DICTIONARIES: Record<Language, Dictionary> = {
       logoNotFound: 'Ничего не нашлось. Попробуйте другое слово по-английски.',
       logoError: 'Поиск сейчас не отвечает. Ссылку можно сохранить и без логотипа.',
     },
-    notes: { empty: 'Здесь появятся спейсы и заметки.' },
+    notes: {
+      guestTitle: 'Ваши заметки',
+      guestText:
+        'Заметки лежат в спейсах и видны только вам, пока вы сами их не опубликуете. Войдите, чтобы открыть их.',
+      list: 'Заметки',
+      space: 'Спейс',
+      spaceMenu: (name) => `Действия со спейсом «${name}»`,
+      newSpace: 'Новый спейс',
+      createSpace: 'Создать спейс',
+      renameSpace: 'Переименовать спейс',
+      deleteSpaceTitle: (name) => `Удалить спейс «${name}»?`,
+      deleteSpaceText: (notes, published) => {
+        if (notes === 0) return 'В спейсе нет заметок.';
+        const links = published > 0 ? ` Опубликовано: ${published}, ссылки на них перестанут работать.` : '';
+        return `Вместе с ним будет удалено: ${pluralRu(notes, 'заметка', 'заметки', 'заметок')}.${links} Восстановить их нельзя.`;
+      },
+      noSpaces: 'Здесь пока нет спейсов. Создайте первый, чтобы добавить в него заметки.',
+      emptySpace: 'В этом спейсе пока нет заметок.',
+      newNote: 'Новая заметка',
+      untitled: 'Без названия',
+      title: 'Название заметки',
+      noteMenu: (title) => `Действия с заметкой «${title}»`,
+      renameNote: 'Переименовать заметку',
+      rename: 'Переименовать',
+      moveToSpace: 'Переместить в спейс…',
+      moveUp: 'Выше',
+      moveDown: 'Ниже',
+      lock: 'Закрыть от правок',
+      unlock: 'Разрешить правки',
+      locked: 'Закрыта от правок',
+      published: 'Опубликована',
+      delete: 'Удалить',
+      deleteNoteTitle: (title) => `Удалить заметку «${title}»?`,
+      deleteNoteText: 'Восстановить её нельзя.',
+      deletePublishedText: 'Заметка опубликована: ссылка на неё перестанет работать. Восстановить заметку нельзя.',
+      needsNetwork: 'Для этого действия нужна сеть: без неё известны не все части заметки.',
+      unavailable: 'Заметка недоступна',
+      unavailableText: 'Возможно, ссылка неверна или заметку больше не публикуют.',
+      back: 'К списку заметок',
+      hideList: 'Скрыть список',
+      showList: 'Показать список',
+    },
     notFound: { title: 'Страница не найдена', home: 'На главную' },
   },
   en: {
@@ -417,7 +494,47 @@ export const DICTIONARIES: Record<Language, Dictionary> = {
       logoNotFound: 'Nothing found. Try another word.',
       logoError: 'Search is not responding. You can save the link without a logo.',
     },
-    notes: { empty: 'Your spaces and notes will appear here.' },
+    notes: {
+      guestTitle: 'Your notes',
+      guestText: 'Notes live in spaces and only you can see them until you publish them. Sign in to open them.',
+      list: 'Notes',
+      space: 'Space',
+      spaceMenu: (name) => `Actions for space “${name}”`,
+      newSpace: 'New space',
+      createSpace: 'Create space',
+      renameSpace: 'Rename space',
+      deleteSpaceTitle: (name) => `Delete space “${name}”?`,
+      deleteSpaceText: (notes, published) => {
+        if (notes === 0) return 'The space has no notes.';
+        const links = published > 0 ? ` ${published} of them published, their links will stop working.` : '';
+        return `${notes === 1 ? '1 note' : `${notes} notes`} will be deleted with it.${links} This cannot be undone.`;
+      },
+      noSpaces: 'There are no spaces yet. Create the first one to add notes to it.',
+      emptySpace: 'This space has no notes yet.',
+      newNote: 'New note',
+      untitled: 'Untitled',
+      title: 'Note title',
+      noteMenu: (title) => `Actions for note “${title}”`,
+      renameNote: 'Rename note',
+      rename: 'Rename',
+      moveToSpace: 'Move to space…',
+      moveUp: 'Move up',
+      moveDown: 'Move down',
+      lock: 'Lock editing',
+      unlock: 'Allow editing',
+      locked: 'Locked for editing',
+      published: 'Published',
+      delete: 'Delete',
+      deleteNoteTitle: (title) => `Delete note “${title}”?`,
+      deleteNoteText: 'This cannot be undone.',
+      deletePublishedText: 'The note is published: its link will stop working. This cannot be undone.',
+      needsNetwork: 'This action needs a connection: without it some parts of the note are unknown.',
+      unavailable: 'Note unavailable',
+      unavailableText: 'The link may be wrong, or the note is no longer published.',
+      back: 'Back to notes',
+      hideList: 'Hide list',
+      showList: 'Show list',
+    },
     notFound: { title: 'Page not found', home: 'Go home' },
   },
 };

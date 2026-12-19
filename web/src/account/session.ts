@@ -15,7 +15,7 @@ export function startAccount(): () => void {
   const stopUser = watchUser(firebaseClient.auth, (user) => {
     stopUserData();
     stopUserData = () => {};
-    useAccount.setState({ user, store: null });
+    useAccount.setState({ user, store: null, lastSpaceId: null });
     if (!user) {
       forgetLastOpened();
       return;
@@ -23,7 +23,9 @@ export function startAccount(): () => void {
 
     const store = { db: firebaseClient.db, uid: user.uid };
     const stopProfile = syncProfile(store, {
-      onReady: () => useAccount.setState({ store }),
+      onReady: (lastSpaceId) => {
+        if (!useAccount.getState().store) useAccount.setState({ store, lastSpaceId });
+      },
       onError: () => showAccountError('sync'),
     });
     const stopVault = startVault(store);

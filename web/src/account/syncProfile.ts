@@ -15,7 +15,7 @@ const STARTER_LINKS = {
 
 interface Handlers {
   /** Профиль загружен или создан, можно читать остальные данные. При ошибке тоже: её покажут сами страницы. */
-  onReady: () => void;
+  onReady: (lastSpaceId: string | null) => void;
   onError: () => void;
 }
 
@@ -29,7 +29,7 @@ export function syncProfile(store: UserStore, { onReady, onError }: Handlers): (
   let isCreating = false;
 
   const fail = () => {
-    onReady();
+    onReady(null);
     onError();
   };
 
@@ -40,7 +40,7 @@ export function syncProfile(store: UserStore, { onReady, onError }: Handlers): (
       if (profile) {
         saved = sanitizePreferences(profile, current);
         if (!isSame(saved, current)) usePreferences.setState(saved);
-        onReady();
+        onReady(profile.lastSpaceId);
       } else if (!isCreating) {
         isCreating = true;
         const starterSet = { ...DICTIONARIES[current.language].starterSet, links: STARTER_LINKS };

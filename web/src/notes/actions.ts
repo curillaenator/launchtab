@@ -1,9 +1,12 @@
 import { SCHEMA_VERSION } from '@launchtab/editor/schema-version';
-import type { ContentNode, Note } from '@launchtab/firebase';
+import type { Note } from '@launchtab/firebase';
 import { toast } from '@launchtab/ui/components/sonner';
 import { useAccount } from '@/account/store';
 import { currentDictionary, write } from '@/data/write';
 import { getNotes, getSpaces, ownNotes, rememberNewNote, useSelectedSpace, visibleNotes, waitForNote } from './data';
+import { discardNote, editNoteTitle, getNoteSession } from './sync';
+
+export const MAX_NOTE_TITLE = 100;
 
 const EMPTY_DOCUMENT = { type: 'doc', content: [{ type: 'paragraph' }] };
 
@@ -45,6 +48,7 @@ export const deleteSpace = (spaceId: string) =>
     const spaces = getSpaces();
     const index = spaces.findIndex((space) => space.id === spaceId);
     const neighbor = spaces[index + 1] ?? spaces[index - 1];
+    ownNotes(getNotes(), spaceId).forEach((note) => discardNote(note.id));
     await api.deleteSpace(store, spaceId);
     if (neighbor) selectSpace(neighbor.id);
   });
@@ -60,11 +64,47 @@ export const createNote = (spaceId: string, onCreated: (noteId: string) => void)
     return api.createNote(store, id, values, EMPTY_DOCUMENT, SCHEMA_VERSION);
   });
 
-export const saveNoteBody = (noteId: string, content: ContentNode) =>
-  write((api, store) => api.saveNoteBody(store, noteId, content, SCHEMA_VERSION));
+/** Название открытой заметки сохраняется вместе с её текстом. */
+export function renameNote(note: Note, title: string) {
+  if (getNoteSession(note.id)) editNoteTitle(note.id, title, note.title);
+  else void write((api, store) => api.renameNote(store, note.id, title));
+}
 
-export const updateNote = (noteId: string, values: Partial<Pick<Note, 'title' | 'isLocked'>>) =>
-  write((api, store) => api.updateNote(store, noteId, values));
+/**
+ * Сохраняет неотправленные правки новой заметкой рядом с исходной. Если исходную удалили, копия встаёт
+ * в конец выбранного спейса.
+ */
+export async function saveAsCopy(noteId: string) {
+  const session = getNoteSession(noteId);
+  if (!session || !requireNetwork()) return;
+  const t = currentDictionary().notes;
+  const source = getNotes().find((note) => note.id === noteId);
+  const spaces = getSpaces();
+  const spaceId = source?.spaceId ?? useSelectedSpace.getState().spaceId ?? useAccount.getState().lastSpaceId;
+  const space = spaces.find(({ id }) => id === spaceId) ?? spaces[0];
+  if (!space) {
+    toast.error(t.noSpaces);
+    return;
+  }
+  const { content, schemaVersion, title } = session.getNote();
+  const isCopied = await write(async (api, store) => {
+    const notes = ownNotes(getNotes(), space.id);
+    const index = source ? notes.indexOf(source) + 1 : notes.length;
+    const values = {
+      spaceId: space.id,
+      title: source ? t.copyTitle(title.slice(0, MAX_NOTE_TITLE - 10)) : title,
+      order: api.orderAt(notes, index),
+    };
+    await api.createNoteCopy(store, api.newId(store), values, content, schemaVersion);
+  });
+  if (!isCopied) return;
+  if (source) session.loadOther();
+  else session.discard();
+  toast.success(t.copySaved);
+}
+
+export const setNoteLocked = (noteId: string, isLocked: boolean) =>
+  write((api, store) => api.updateNote(store, noteId, { isLocked }));
 
 /** index: место среди остальных заметок спейса. Без него заметка встаёт в конец. */
 export const moveNote = (noteId: string, spaceId: string, index?: number) =>
@@ -80,4 +120,7 @@ export function shiftNote(note: Note, screenSpaceId: string, offset: -1 | 1) {
   return moveNote(note.id, screenSpaceId, index + offset);
 }
 
-export const deleteNote = (noteId: string) => write((api, store) => api.deleteNote(store, noteId));
+export function deleteNote(noteId: string) {
+  discardNote(noteId);
+  return write((api, store) => api.deleteNote(store, noteId));
+}

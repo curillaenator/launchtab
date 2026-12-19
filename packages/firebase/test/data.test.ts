@@ -1,11 +1,12 @@
 import { doc, getDoc, getDocs, collection, setDoc, Timestamp } from 'firebase/firestore';
-import { describe, expect, test } from 'vitest';
+import { describe, expect, test, vi } from 'vitest';
 import {
   compareOrder,
   ContentTooLargeError,
   createLink,
   createLinkGroup,
   createNote,
+  createNoteCopy,
   createNoteImage,
   createProfile,
   createSpace,
@@ -25,7 +26,8 @@ import {
   orderAt,
   publishNote,
   restoreLink,
-  saveNoteBody,
+  renameNote,
+  saveNote,
   unpublishNote,
   updateLink,
   updateNote,
@@ -34,6 +36,7 @@ import {
   VaultExistsError,
   watchLinkGroups,
   watchLinks,
+  watchNoteBody,
   watchNotes,
   watchPreferences,
   watchSpaces,
@@ -80,6 +83,11 @@ async function add<T>(create: (store: UserStore, id: string, values: T) => Promi
 
 const addNote = (store: UserStore, spaceId: string, title: string) =>
   add((_, id, values) => createNote(store, id, values, text(title), 1), store, { spaceId, title, order: 'a0' });
+
+async function saveContent(store: UserStore, noteId: string, content: ContentNode, schemaVersion = 1) {
+  const { version } = (await getNoteBody(store, noteId))!;
+  expect(await saveNote(store, noteId, { content, schemaVersion }, version)).toEqual({ status: 'saved' });
+}
 
 const noteMap = async (store: UserStore) =>
   new Map((await first<Note[]>(watchNotes, store)).map((note) => [note.title, note]));
@@ -153,8 +161,85 @@ describe('заметки', () => {
     const noteId = await addNote(store, 's1', 'Первая');
     expect((await getNoteBody(store, noteId))?.content).toEqual(text('Первая'));
 
-    await saveNoteBody(store, noteId, text('Новый текст 🙂'), 2);
+    await saveContent(store, noteId, text('Новый текст 🙂'), 2);
     expect(await getNoteBody(store, noteId)).toMatchObject({ content: text('Новый текст 🙂'), schemaVersion: 2 });
+  });
+
+  test('правка поверх чужой версии не записывается, приходит чужая версия', async () => {
+    const store = user('anna');
+    const noteId = await addNote(store, 's1', 'Первая');
+    const { version } = (await getNoteBody(store, noteId))!;
+
+    const other = user('anna');
+    expect(
+      await saveNote(other, noteId, { title: 'Чужая', content: text('чужой'), schemaVersion: 1 }, version),
+    ).toEqual({ status: 'saved' });
+    const result = await saveNote(store, noteId, { content: text('мой'), schemaVersion: 1 }, version);
+    expect(result).toMatchObject({ status: 'changed', title: 'Чужая', current: { content: text('чужой') } });
+
+    const next = result.status === 'changed' ? result.current.version : null;
+    expect(next! > version!).toBe(true);
+    expect(await saveNote(store, noteId, { title: 'Моя', schemaVersion: 9 }, next)).toEqual({ status: 'saved' });
+    // Правка одного названия не трогает содержимое и версию схемы
+    expect(await getNoteBody(store, noteId)).toMatchObject({ content: text('чужой'), schemaVersion: 1 });
+    // Другой клиент: у этого в кэше ещё прежнее название
+    expect([...(await noteMap(user('anna'))).keys()]).toEqual(['Моя']);
+  });
+
+  test('переименование из списка тоже меняет версию', async () => {
+    const store = user('anna');
+    const noteId = await addNote(store, 's1', 'Первая');
+    const { version } = (await getNoteBody(store, noteId))!;
+    await renameNote(store, noteId, 'Вторая');
+    expect(await saveNote(store, noteId, { title: 'Моя', schemaVersion: 1 }, version)).toMatchObject({
+      status: 'changed',
+      title: 'Вторая',
+    });
+  });
+
+  test('правка удалённой заметки сообщает об этом и ничего не создаёт', async () => {
+    const store = user('anna');
+    const noteId = await addNote(store, 's1', 'Первая');
+    const { version } = (await getNoteBody(store, noteId))!;
+    await deleteNote(store, noteId);
+    const edits = { content: text('мой'), schemaVersion: 1 };
+    expect(await saveNote(store, noteId, edits, version)).toEqual({ status: 'missing' });
+    expect(await getNoteBody(store, noteId)).toBeNull();
+  });
+
+  test('подписка на содержимое отдаёт версии сервера', async () => {
+    const store = user('anna');
+    const id = newId(store);
+    const versions: (string | null | undefined)[] = [];
+    const stop = watchNoteBody(store, id, (body) => versions.push(body?.version), vi.fn());
+    await createNote(store, id, { spaceId: 's1', title: '', order: 'a0' }, text('а'), 1);
+    const { version } = (await getNoteBody(store, id))!;
+    await expect.poll(() => versions.at(-1)).toBe(version);
+
+    await saveContent(user('anna'), id, text('б'));
+    const next = (await getNoteBody(user('anna'), id))!.version;
+    await expect.poll(() => versions.at(-1)).toBe(next);
+    stop();
+  });
+
+  test('копия заметки получает свои картинки и переживает удаление исходной', async () => {
+    const store = user('anna');
+    const source = await addNote(store, 's1', 'Исходная');
+    const imageId = await add(createNoteImage, store, { ...image, noteId: source });
+    const picture = { type: 'image', attrs: { imageId, alt: 'Схема' } };
+    const content = { type: 'doc', content: [{ type: 'callout', content: [picture] }, picture] };
+    const copy = newId(store);
+    await createNoteCopy(store, copy, { spaceId: 's1', title: 'Копия', order: 'a1' }, content, 1);
+    await deleteNote(store, source);
+
+    const [copied, ...rest] = await getNoteImages(store, copy);
+    expect(rest).toEqual([]);
+    expect(copied).toMatchObject({ noteId: copy, data: image.data, width: 4 });
+    const replaced = { type: 'image', attrs: { imageId: copied!.id, alt: 'Схема' } };
+    expect((await getNoteBody(store, copy))!.content).toEqual({
+      type: 'doc',
+      content: [{ type: 'callout', content: [replaced] }, replaced],
+    });
   });
 
   test('перенос в другой спейс меняет только спейс и порядок', async () => {
@@ -216,7 +301,7 @@ describe('заметки', () => {
     const used = await add(createNoteImage, store, { ...image, noteId });
     const unused = await add(createNoteImage, store, { ...image, noteId });
     const content = { type: 'doc', content: [{ type: 'image', attrs: { imageId: used } }] };
-    await saveNoteBody(store, noteId, content, 1);
+    await saveContent(store, noteId, content, 1);
     await add(createNoteImage, store, { ...image, noteId: 'другая' });
 
     const images = await getNoteImages(store, noteId);
@@ -241,7 +326,7 @@ describe('публикация', () => {
       type: 'doc',
       content: [secret, ...imageIds.map((imageId) => ({ type: 'image', attrs: { imageId } }))],
     });
-    await saveNoteBody(store, noteId, content(used), 1);
+    await saveContent(store, noteId, content(used), 1);
     return { store, noteId, used, unused, content };
   }
 
@@ -264,7 +349,7 @@ describe('публикация', () => {
     await publishNote(store, noteId);
     const createdAt = (await getPublishedNote(anonymous(), noteId))!.createdAt;
 
-    await saveNoteBody(store, noteId, content(unused), 1);
+    await saveContent(store, noteId, content(unused), 1);
     await publishNote(store, noteId);
 
     expect((await getPublishedNote(anonymous(), noteId))!.createdAt).toEqual(createdAt);

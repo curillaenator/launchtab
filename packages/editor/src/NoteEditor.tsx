@@ -23,7 +23,10 @@ import { useKeyboardInset } from './useKeyboardInset';
 import './editor.css';
 
 export interface NoteEditorProps {
-  /** Читается один раз. Чтобы открыть другой документ, нужен другой key. */
+  /**
+   * Содержимое, isEditable и language читаются один раз. Чтобы сменить любое из них, нужен другой key
+   * и свежий документ из onChange: иначе редактор вернул бы тот, с которым открылся.
+   */
   content: JSONContent;
   schemaVersion: number;
   isEditable: boolean;
@@ -60,8 +63,7 @@ export function NoteEditor(props: NoteEditorProps) {
           {labels.unsupported}
         </p>
       )}
-      {/* Ширина столбцов и подписи настраиваются при создании редактора */}
-      <EditorSurface key={`${isEditable}-${props.language}`} {...props} content={content} isEditable={isEditable} />
+      <EditorSurface {...props} content={content} isEditable={isEditable} />
     </LabelsContext>
   );
 }
@@ -124,7 +126,10 @@ function EditorSurface({
         return true;
       },
     },
-    onUpdate: (event) => onChange?.(() => event.editor.getJSON()),
+    onUpdate: (event) => {
+      const { doc } = event.editor.state;
+      onChange?.(() => doc.toJSON());
+    },
   });
 
   async function addFiles(files: File[], position?: number) {

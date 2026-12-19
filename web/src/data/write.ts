@@ -12,13 +12,16 @@ export const currentDictionary = () => DICTIONARIES[usePreferences.getState().la
 /**
  * Запись в базу. Подписки показывают её сразу, а обещание выполнится после ответа сервера,
  * поэтому ждать его не нужно. Если сервер отклонит правку, Firestore вернёт прежнее значение.
+ * Возвращает true, если сервер принял запись.
  */
-export async function write(operation: Operation) {
+export async function write(operation: Operation): Promise<boolean> {
   const { store } = useAccount.getState();
-  if (!store) return;
+  if (!store) return false;
   try {
     await operation(await import('@launchtab/firebase'), store);
+    return true;
   } catch {
     toast.error(currentDictionary().writeError);
+    return false;
   }
 }

@@ -10,9 +10,13 @@ import { forgetLastOpened, useLastOpened } from '@/data/lastOpened';
 import { closeSubscriptions } from '@/data/subscriptions';
 import { usePreferences } from '@/preferences/store';
 import { routes } from '@/routes';
+import { clearDrafts } from '@/test/clearDrafts';
 import { useSelectedSpace } from './data';
+import { editNoteContent, startNoteSync } from './sync';
+import { useNoteStates } from './sync/state';
 
-const db = vi.hoisted(() => ({}) as { spaces: Collection; notes: Collection });
+const db = vi.hoisted(() => ({}) as { spaces: Collection; notes: Collection; bodies: Bodies });
+type Bodies = ReturnType<typeof import('@/test/fakeNoteBodies').fakeNoteBodies>;
 type Collection = ReturnType<typeof import('@/test/fakeFirebase').fakeCollection>;
 
 vi.mock('@launchtab/firebase', async () => {
@@ -22,6 +26,8 @@ vi.mock('@launchtab/firebase', async () => {
   );
   db.spaces = fakeCollection();
   db.notes = fakeCollection();
+  const { fakeNoteBodies } = await import('@/test/fakeNoteBodies');
+  db.bodies = fakeNoteBodies((id, title) => void db.notes.update(anna, id, { title }));
   let nextId = 1;
   return {
     orderAt,
@@ -35,21 +41,41 @@ vi.mock('@launchtab/firebase', async () => {
       db.notes.remove(db.notes.docs.filter((note) => note.spaceId === id).map((note) => note.id));
       db.spaces.remove([id]);
     }),
-    createNote: vi.fn((store: UserStore, id: string, values: object) =>
-      db.notes.create(store, id, { isLocked: false, publishedAt: null, ...values }),
-    ),
+    createNote: vi.fn((store: UserStore, id: string, values: { title: string }, content: object) => {
+      const created = db.notes.create(store, id, { isLocked: false, publishedAt: null, ...values });
+      db.bodies.put(id, values.title, content);
+      return created;
+    }),
+    createNoteCopy: vi.fn(async (store: UserStore, id: string, values: { title: string }, content: object) => {
+      await db.notes.create(store, id, { isLocked: false, publishedAt: null, ...values });
+      db.bodies.put(id, values.title, content);
+    }),
     updateNote: db.notes.update,
-    deleteNote: vi.fn(async (_: UserStore, id: string) => db.notes.remove([id])),
+    renameNote: vi.fn((store: UserStore, id: string, title: string) => db.notes.update(store, id, { title })),
+    deleteNote: vi.fn(async (_: UserStore, id: string) => {
+      db.bodies.remove(id);
+      db.notes.remove([id]);
+    }),
+    watchNoteBody: db.bodies.watch,
+    saveNote: db.bodies.save,
+    getNoteImages: vi.fn(async () => []),
   };
 });
 
-const anna = { uid: 'anna', name: 'Анна', email: 'anna@example.com', photoUrl: null };
+const user = { uid: 'anna', name: 'Анна', email: 'anna@example.com', photoUrl: null };
+const anna = { uid: 'anna' } as UserStore;
 const note = (id: string, title: string, order: string, spaceId = 'home', values = {}) => ({
   ...{ id, title, order, spaceId, isLocked: false, publishedAt: null },
   ...values,
 });
 
+const document = (value: string) => ({
+  type: 'doc',
+  content: [{ type: 'paragraph', content: [{ type: 'text', text: value }] }],
+});
+
 let isWide = true;
+let stopSync = () => {};
 
 beforeEach(async () => {
   await import('@launchtab/firebase');
@@ -68,17 +94,22 @@ beforeEach(async () => {
     note('c', '', 'a2'),
     note('w', 'Дело', 'a0', 'work'),
   ]);
+  db.bodies.clear();
+  for (const { id, title } of db.notes.docs) db.bodies.put(id, title as string, document(id));
   vi.clearAllMocks();
-  useAccount.setState({ user: anna, store: { uid: 'anna' } as UserStore, lastSpaceId: 'home', error: null });
+  stopSync = startNoteSync(anna);
+  useAccount.setState({ user, store: anna, lastSpaceId: 'home', error: null });
 });
-afterEach(() => {
+afterEach(async () => {
   act(() => {
+    stopSync();
     toast.dismiss();
     closeSubscriptions();
     forgetLastOpened();
     useSelectedSpace.setState({ spaceId: null });
   });
   vi.restoreAllMocks();
+  await clearDrafts();
 });
 
 async function open(path = '/notes') {
@@ -269,5 +300,53 @@ describe('заметки', () => {
     await choose(user, 'Действия с заметкой «Альфа»', 'Удалить');
     expect(await screen.findByText(/нужна сеть/)).toBeInTheDocument();
     expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+  });
+});
+
+describe('правки на двух устройствах', () => {
+  async function conflict() {
+    const { user } = await open('/notes/a');
+    await waitFor(() => expect(useNoteStates.getState().a?.phase).toBe('ready'));
+    act(() => {
+      editNoteContent('a', () => document('моё'), 'Альфа');
+      db.bodies.put('a', 'Альфа', document('чужое'));
+    });
+    return { user, dialog: await screen.findByRole('alertdialog', { name: 'У заметки «Альфа» две версии' }) };
+  }
+
+  test('окно показывает время другой версии, выбор можно отложить', async () => {
+    const { user, dialog } = await conflict();
+    expect(dialog).toHaveTextContent(/сохранена 1 января 1970/);
+    const later = within(dialog).getByRole('button', { name: 'Решить позже' });
+    await waitFor(() => expect(later).toHaveFocus());
+    await user.click(later);
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument());
+    await user.click(screen.getByRole('button', { name: 'Выбрать версию' }));
+    await user.click(await screen.findByRole('button', { name: 'Оставить мою' }));
+    await waitFor(() => expect(db.bodies.notes.get('a')!.body.content).toEqual(document('моё')));
+    expect(await screen.findByText('Сохранено')).toBeInTheDocument();
+  });
+
+  test('копия встаёт сразу после заметки, а в заметке остаётся другая версия', async () => {
+    const { user, dialog } = await conflict();
+    await user.click(within(dialog).getByRole('button', { name: 'Сохранить мою копией' }));
+    await waitFor(() => expect(titles()).toEqual(['Альфа', 'Альфа (копия)', 'Бета', 'Без названия']));
+    const copyId = db.notes.docs.find((item) => item.title === 'Альфа (копия)')!.id;
+    expect(db.bodies.notes.get(copyId)!.body.content).toEqual(document('моё'));
+    expect(db.bodies.notes.get('a')!.body.content).toEqual(document('чужое'));
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument());
+  });
+
+  test('правки удалённой заметки можно сохранить новой', async () => {
+    const { user } = await open('/notes/a');
+    await waitFor(() => expect(useNoteStates.getState().a?.phase).toBe('ready'));
+    act(() => {
+      editNoteContent('a', () => document('моё'), 'Альфа');
+      db.bodies.remove('a');
+      db.notes.remove(['a']);
+    });
+    const dialog = await screen.findByRole('alertdialog', { name: 'Заметку «Альфа» удалили' });
+    await user.click(within(dialog).getByRole('button', { name: 'Сохранить новой заметкой' }));
+    await waitFor(() => expect(titles()).toEqual(['Бета', 'Без названия', 'Альфа']));
   });
 });

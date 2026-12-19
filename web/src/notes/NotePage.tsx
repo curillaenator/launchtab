@@ -4,6 +4,7 @@ import { ChevronLeftIcon, PanelLeftIcon } from 'lucide-react';
 import { lazy, Suspense, useEffect, useEffectEvent } from 'react';
 import { Link, Navigate, useOutletContext, useParams } from 'react-router';
 import { EmptyState } from '@/components/EmptyState';
+import { ErrorState } from '@/components/ErrorState';
 import { useActionsMenu } from '@/components/useActionsMenu';
 import { useLastOpened } from '@/data/lastOpened';
 import { useDictionary } from '@/i18n/useDictionary';
@@ -13,6 +14,9 @@ import { NoteBodySkeleton } from './NoteBodySkeleton';
 import { NoteMenu } from './NoteMenu';
 import type { NotesContext } from './NotesPage';
 import { NoteTitle } from './NoteTitle';
+import { SaveStatus } from './SaveStatus';
+import { getNoteSession, openNote, sendNote } from './sync';
+import { useNoteStates } from './sync/state';
 
 // Редактор, подсветка кода и схема документа нужны только на этой странице
 const NoteBody = lazy(() => import('./NoteBody'));
@@ -44,6 +48,17 @@ function OwnNote({ note, notes, spaces }: NotesContext & { note: Note }) {
     if (spaceId) selectSpace(spaceId);
   });
   useEffect(() => onOpen(), []);
+  useEffect(() => openNote(note.id), [note.id]);
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      // По коду клавиши: в русской раскладке на ней «ы»
+      if (event.code !== 'KeyS' || !(event.metaKey || event.ctrlKey) || event.shiftKey || event.altKey) return;
+      event.preventDefault();
+      void sendNote(note.id);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [note.id]);
 
   return (
     <article className='mx-auto flex max-w-3xl flex-col gap-4'>
@@ -66,6 +81,7 @@ function OwnNote({ note, notes, spaces }: NotesContext & { note: Note }) {
         >
           <PanelLeftIcon aria-hidden />
         </Button>
+        <SaveStatus noteId={note.id} />
         <div className='ml-auto flex items-center gap-1'>
           <NoteMenu
             note={note}
@@ -78,9 +94,21 @@ function OwnNote({ note, notes, spaces }: NotesContext & { note: Note }) {
         </div>
       </div>
       <NoteTitle note={note} />
-      <Suspense fallback={<NoteBodySkeleton />}>
-        <NoteBody note={note} notes={notes} />
-      </Suspense>
+      <OwnNoteBody note={note} notes={notes} />
     </article>
+  );
+}
+
+function OwnNoteBody({ note, notes }: Pick<NotesContext, 'notes'> & { note: Note }) {
+  const t = useDictionary().notes;
+  const state = useNoteStates((states) => states[note.id]);
+
+  if (state?.phase === 'error') return <ErrorState onRetry={() => getNoteSession(note.id)?.retryLoading()} />;
+  if (state?.phase === 'offline') return <p className='py-16 text-center text-muted-foreground'>{t.notInCache}</p>;
+  if (state?.phase !== 'ready' || !state.images) return <NoteBodySkeleton />;
+  return (
+    <Suspense fallback={<NoteBodySkeleton />}>
+      <NoteBody note={note} notes={notes} images={state.images} />
+    </Suspense>
   );
 }

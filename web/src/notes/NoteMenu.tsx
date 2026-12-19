@@ -21,9 +21,8 @@ import { ConfirmDialog } from '@/components/ConfirmDialog';
 import { NameDialog } from '@/components/NameDialog';
 import type { useActionsMenu } from '@/components/useActionsMenu';
 import { useDictionary } from '@/i18n/useDictionary';
-import { deleteNote, moveNote, requireNetwork, shiftNote, updateNote } from './actions';
-
-export const MAX_NOTE_TITLE = 100;
+import { deleteNote, MAX_NOTE_TITLE, moveNote, renameNote, requireNetwork, setNoteLocked, shiftNote } from './actions';
+import { useNoteStates } from './sync/state';
 
 interface NoteMenuProps {
   note: Note;
@@ -41,7 +40,8 @@ export function NoteMenu({ note, index, count, spaceId, spaces, menu, className 
   const { common, notes: t } = useDictionary();
   const [dialog, setDialog] = useState<'rename' | 'delete' | null>(null);
   const close = () => setDialog(null);
-  const title = note.title || t.untitled;
+  const unsavedTitle = useNoteStates((states) => states[note.id]?.title);
+  const title = (unsavedTitle ?? note.title) || t.untitled;
   const otherSpaces = spaces.filter((space) => space.id !== spaceId);
 
   return (
@@ -76,7 +76,7 @@ export function NoteMenu({ note, index, count, spaceId, spaces, menu, className 
           <ArrowDownIcon aria-hidden />
           {t.moveDown}
         </DropdownMenuItem>
-        <DropdownMenuItem onClick={() => updateNote(note.id, { isLocked: !note.isLocked })}>
+        <DropdownMenuItem onClick={() => setNoteLocked(note.id, !note.isLocked)}>
           {note.isLocked ? <LockOpenIcon aria-hidden /> : <LockIcon aria-hidden />}
           {note.isLocked ? t.unlock : t.lock}
         </DropdownMenuItem>
@@ -90,9 +90,9 @@ export function NoteMenu({ note, index, count, spaceId, spaces, menu, className 
         <NameDialog
           title={t.renameNote}
           submitLabel={common.save}
-          initialName={note.title}
+          initialName={unsavedTitle ?? note.title}
           maxLength={MAX_NOTE_TITLE}
-          onSubmit={(name) => updateNote(note.id, { title: name })}
+          onSubmit={(name) => renameNote(note, name)}
           onClose={close}
         />
       )}

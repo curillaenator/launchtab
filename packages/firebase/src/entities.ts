@@ -47,6 +47,8 @@ export interface ContentNode {
 export interface NoteBody extends Entity {
   content: ContentNode;
   schemaVersion: number;
+  /** Растёт с каждой записью. null, пока последняя запись не дошла до сервера. */
+  version: string | null;
 }
 
 export const IMAGE_MIME_TYPES = ['image/webp', 'image/jpeg', 'image/png', 'image/gif'] as const;

@@ -12,6 +12,7 @@ import { useLastOpened } from '@/data/lastOpened';
 import { useDictionary } from '@/i18n/useDictionary';
 import { useCurrentSpace, useNotes, useSpaces, visibleNotes } from './data';
 import { CreateSpaceDialog } from './SpaceSwitcher';
+import { SyncProblemDialog } from './SyncProblemDialog';
 
 const loadList = () => import('./NoteList');
 const NoteList = lazy(loadList);
@@ -91,6 +92,7 @@ function Notes({ spaces, notes }: NotesContext) {
       <div className={`min-w-0 flex-1 ${noteId ? '' : 'max-md:hidden'}`}>
         <Outlet context={context} />
       </div>
+      <SyncProblemDialog />
     </div>
   );
 }

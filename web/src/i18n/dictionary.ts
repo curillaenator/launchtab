@@ -1,6 +1,7 @@
 import type { ThemeId } from '@launchtab/ui/themes';
 import type { AccountError } from '@/account/store';
 import type { Language, Mode } from '@/preferences/store';
+import type { SaveStatus } from '@/notes/sync/state';
 import type { IconMode } from '@/tabs/icons';
 import type { VaultErrorKind } from '@/vault/store';
 
@@ -30,6 +31,9 @@ interface Dictionary {
     signIn: string;
     signInWithGoogle: string;
     signOut: string;
+    unsavedTitle: string;
+    unsavedText: string;
+    signOutAnyway: string;
     hideError: string;
     errors: Record<AccountError, string>;
   };
@@ -146,6 +150,22 @@ interface Dictionary {
     back: string;
     hideList: string;
     showList: string;
+    saveStatus: Record<SaveStatus, string>;
+    notInCache: string;
+    hasOtherVersion: string;
+    choose: string;
+    conflictTitle: (title: string) => string;
+    conflictText: (savedAt: string) => string;
+    keepMine: string;
+    loadOther: string;
+    saveCopy: string;
+    missingTitle: (title: string) => string;
+    missingText: string;
+    saveAsNew: string;
+    discard: string;
+    decideLater: string;
+    copyTitle: (title: string) => string;
+    copySaved: string;
   };
   notFound: { title: string; home: string };
 }
@@ -181,6 +201,10 @@ export const DICTIONARIES: Record<Language, Dictionary> = {
       signIn: 'Войти',
       signInWithGoogle: 'Войти через Google',
       signOut: 'Выйти',
+      unsavedTitle: 'Есть неотправленные правки',
+      unsavedText:
+        'Часть правок в заметках ещё не дошла до сервера. Если выйти, они останутся в этом браузере и отправятся, когда вы войдёте снова.',
+      signOutAnyway: 'Всё равно выйти',
       hideError: 'Скрыть',
       errors: {
         load: 'Не удалось загрузить вход в аккаунт. Проверьте сеть и перезагрузите страницу.',
@@ -333,6 +357,29 @@ export const DICTIONARIES: Record<Language, Dictionary> = {
       back: 'К списку заметок',
       hideList: 'Скрыть список',
       showList: 'Показать список',
+      saveStatus: {
+        saved: 'Сохранено',
+        saving: 'Сохраняется…',
+        offline: 'Нет сети, правки хранятся в этом браузере',
+        failed: 'Не удалось сохранить',
+        tooLarge: 'Заметка больше 1 МБ и не сохраняется. Сократите её, правки пока хранятся в этом браузере',
+      },
+      notInCache: 'На этом устройстве заметка ещё не открывалась, для неё нужна сеть.',
+      hasOtherVersion: 'Заметку изменили на другом устройстве',
+      choose: 'Выбрать версию',
+      conflictTitle: (title) => `У заметки «${title}» две версии`,
+      conflictText: (savedAt) =>
+        `Пока ваши правки не были отправлены, заметку изменили в другом месте. Другая версия сохранена ${savedAt}.`,
+      keepMine: 'Оставить мою',
+      loadOther: 'Загрузить другую',
+      saveCopy: 'Сохранить мою копией',
+      missingTitle: (title) => `Заметку «${title}» удалили`,
+      missingText: 'Её удалили в другом месте, а здесь остались неотправленные правки.',
+      saveAsNew: 'Сохранить новой заметкой',
+      discard: 'Отбросить правки',
+      decideLater: 'Решить позже',
+      copyTitle: (title) => (title ? `${title} (копия)` : 'Копия'),
+      copySaved: 'Ваша версия сохранена отдельной заметкой',
     },
     notFound: { title: 'Страница не найдена', home: 'На главную' },
   },
@@ -363,6 +410,10 @@ export const DICTIONARIES: Record<Language, Dictionary> = {
       signIn: 'Sign in',
       signInWithGoogle: 'Sign in with Google',
       signOut: 'Sign out',
+      unsavedTitle: 'Some edits are not saved yet',
+      unsavedText:
+        'Some note edits have not reached the server. If you sign out, they stay in this browser and are sent when you sign in again.',
+      signOutAnyway: 'Sign out anyway',
       hideError: 'Dismiss',
       errors: {
         load: 'Could not load sign-in. Check your connection and reload the page.',
@@ -512,6 +563,29 @@ export const DICTIONARIES: Record<Language, Dictionary> = {
       back: 'Back to notes',
       hideList: 'Hide list',
       showList: 'Show list',
+      saveStatus: {
+        saved: 'Saved',
+        saving: 'Saving…',
+        offline: 'Offline, edits are kept in this browser',
+        failed: 'Could not save',
+        tooLarge: 'The note is over 1 MB and is not being saved. Shorten it, edits are kept in this browser for now',
+      },
+      notInCache: 'This note has not been opened on this device yet, it needs a connection.',
+      hasOtherVersion: 'The note was changed on another device',
+      choose: 'Choose a version',
+      conflictTitle: (title) => `Note “${title}” has two versions`,
+      conflictText: (savedAt) =>
+        `The note was changed elsewhere before your edits were sent. The other version was saved on ${savedAt}.`,
+      keepMine: 'Keep mine',
+      loadOther: 'Load the other',
+      saveCopy: 'Save mine as a copy',
+      missingTitle: (title) => `Note “${title}” was deleted`,
+      missingText: 'It was deleted elsewhere, but this browser still has edits that were not sent.',
+      saveAsNew: 'Save as a new note',
+      discard: 'Discard edits',
+      decideLater: 'Decide later',
+      copyTitle: (title) => (title ? `${title} (copy)` : 'Copy'),
+      copySaved: 'Your version is saved as a separate note',
     },
     notFound: { title: 'Page not found', home: 'Go home' },
   },

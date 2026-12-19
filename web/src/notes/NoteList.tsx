@@ -10,6 +10,7 @@ import { createNote, moveNote } from './actions';
 import { ownNotes, visibleNotes } from './data';
 import { NoteMenu } from './NoteMenu';
 import { SpaceSwitcher } from './SpaceSwitcher';
+import { useNoteStates } from './sync/state';
 
 const NOTE_LIST = 'notes';
 
@@ -65,6 +66,7 @@ function NoteItem(props: NoteItemProps) {
   const t = useDictionary().notes;
   const menu = useActionsMenu();
   const { ref, isDragging } = useSortableItem(NOTE_LIST, note.id, index);
+  const title = useNoteStates((states) => states[note.id]?.title) ?? note.title;
 
   return (
     <li
@@ -76,10 +78,10 @@ function NoteItem(props: NoteItemProps) {
       <NavLink
         to={`/notes/${note.id}`}
         draggable={false}
-        title={note.title || t.untitled}
+        title={title || t.untitled}
         className='flex h-10 items-center gap-2 rounded-lg pr-10 pl-3 text-sm outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 aria-[current=page]:bg-secondary aria-[current=page]:font-medium'
       >
-        <span className={`truncate ${note.title ? '' : 'text-muted-foreground'}`}>{note.title || t.untitled}</span>
+        <span className={`truncate ${title ? '' : 'text-muted-foreground'}`}>{title || t.untitled}</span>
         {note.isLocked && (
           <LockIcon role='img' aria-label={t.locked} className='size-3.5 shrink-0 text-muted-foreground' />
         )}

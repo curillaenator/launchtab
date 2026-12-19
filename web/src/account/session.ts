@@ -2,6 +2,7 @@ import { signInWithGoogle, signOutAndClear, watchUser } from '@launchtab/firebas
 import { firebaseClient } from '@/firebase';
 import { forgetLastOpened } from '@/data/lastOpened';
 import { closeSubscriptions } from '@/data/subscriptions';
+import { sendAllNotes, startNoteSync } from '@/notes/sync';
 import { startVault } from '@/vault/session';
 import { hideAccountError, showAccountError, useAccount } from './store';
 import { syncProfile } from './syncProfile';
@@ -22,9 +23,12 @@ export function startAccount(): () => void {
     }
 
     const store = { db: firebaseClient.db, uid: user.uid };
+    let stopNoteSync = () => {};
     const stopProfile = syncProfile(store, {
       onReady: (lastSpaceId) => {
-        if (!useAccount.getState().store) useAccount.setState({ store, lastSpaceId });
+        if (useAccount.getState().store) return;
+        stopNoteSync = startNoteSync(store);
+        useAccount.setState({ store, lastSpaceId });
       },
       onError: () => showAccountError('sync'),
     });
@@ -32,6 +36,7 @@ export function startAccount(): () => void {
     stopUserData = () => {
       stopProfile();
       stopVault();
+      stopNoteSync();
       closeSubscriptions();
     };
   });
@@ -51,8 +56,10 @@ export async function signIn() {
   }
 }
 
-export async function signOut() {
+/** force: выйти, даже если остались неотправленные правки. Они дождутся в браузере следующего входа. */
+export async function signOut(force = false): Promise<'done' | 'unsaved'> {
   hideAccountError();
+  if (!force && !(await sendAllNotes())) return 'unsaved';
   try {
     await signOutAndClear(firebaseClient);
     // Клиент Firestore остановлен, чтобы стереть кэш. Новый создаётся при загрузке страницы
@@ -60,4 +67,5 @@ export async function signOut() {
   } catch {
     showAccountError('signOut');
   }
+  return 'done';
 }

@@ -22,6 +22,12 @@ import { startAccount } from './session';
 import { useAccount } from './store';
 
 vi.mock('@launchtab/firebase');
+const { sendAllNotes } = vi.hoisted(() => ({ sendAllNotes: vi.fn(async () => true) }));
+vi.mock('@/notes/sync', async (original) => ({
+  ...(await original<object>()),
+  startNoteSync: () => () => {},
+  sendAllNotes,
+}));
 vi.mock('@/firebase', () => ({ firebaseClient: { auth: {}, db: {} } }));
 
 const anna: User = { uid: 'anna', name: 'Анна', email: 'anna@example.com', photoUrl: null };
@@ -87,6 +93,20 @@ test('в настройках видна почта и есть выход', asy
   vi.mocked(signOutAndClear).mockRejectedValueOnce(new Error('network'));
   await user.click(screen.getByRole('button', { name: 'Выйти' }));
   await waitFor(() => expect(useAccount.getState().error).toBe('signOut'));
+});
+
+test('выход с неотправленными правками предупреждает', async () => {
+  const user = userEvent.setup();
+  setUser(anna);
+  sendAllNotes.mockResolvedValueOnce(false);
+  await user.click(screen.getByRole('button', { name: 'Настройки' }));
+  await user.click(await screen.findByRole('button', { name: 'Выйти' }));
+  expect(await screen.findByRole('alertdialog', { name: 'Есть неотправленные правки' })).toBeInTheDocument();
+  expect(signOutAndClear).not.toHaveBeenCalled();
+
+  vi.mocked(signOutAndClear).mockRejectedValueOnce(new Error('network'));
+  await user.click(screen.getByRole('button', { name: 'Всё равно выйти' }));
+  await waitFor(() => expect(signOutAndClear).toHaveBeenCalledOnce());
 });
 
 test('настройки профиля заменяют настройки браузера и не пишутся обратно', () => {

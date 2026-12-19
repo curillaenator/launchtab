@@ -2,7 +2,7 @@
 
 Личная стартовая страница браузера: группы сохранённых ссылок и заметки с rich-text редактором.
 
-Приложение переписывается с нуля, план: [docs/roadmap.md](docs/roadmap.md). Пока [опубликована](https://launchtab-81b06.web.app/) старая версия, её код лежит в [legacy/](legacy/README.md).
+Рабочий адрес: https://launchtab-81b06.web.app. План и текущий этап: [docs/roadmap.md](docs/roadmap.md). Код прежней версии пока лежит в [legacy/](legacy/README.md).
 
 ## Запуск
 
@@ -10,7 +10,8 @@
 
 ```bash
 pnpm install
-pnpm legacy:dev
+pnpm emulators   # вход и база для разработки, в отдельном терминале
+pnpm dev         # http://localhost:5173
 ```
 
-Старому приложению нужен файл `legacy/.env` с настройками Firebase.
+Эмулятору нужна Java. Для сборки рабочей версии нужен `web/.env.production`, образец в `web/.env.example`.

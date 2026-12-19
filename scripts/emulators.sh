@@ -16,7 +16,7 @@ case "${1:-}" in
   dev)
     import=()
     [ -d .emulator ] && import=(--import=.emulator)
-    exec "${firebase[@]}" emulators:start --project demo-launchtab ${import[@]+"${import[@]}"} --export-on-exit=.emulator
+    exec "${firebase[@]}" emulators:start --only auth,firestore --project demo-launchtab ${import[@]+"${import[@]}"} --export-on-exit=.emulator
     ;;
   test)
     exec "${firebase[@]}" emulators:exec --config firebase.test.json --project demo-launchtab-test \

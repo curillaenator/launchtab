@@ -4,6 +4,20 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <title>LaunchTab</title>
+    <script>
+      // Тема до первой отрисовки, чтобы страница не мигала. Полная логика: src/preferences
+      (() => {
+        const root = document.documentElement;
+        let saved = {};
+        try {
+          saved = JSON.parse(localStorage.getItem('launchtab:preferences'))?.state ?? {};
+        } catch {}
+        if (saved.theme) root.dataset.theme = saved.theme;
+        const isSystem = saved.mode !== 'light' && saved.mode !== 'dark';
+        const isDark = isSystem ? matchMedia('(prefers-color-scheme: dark)').matches : saved.mode === 'dark';
+        root.classList.toggle('dark', isDark);
+      })();
+    </script>
     <link rel="icon" href="/favicon.ico" sizes="any" />
     <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />

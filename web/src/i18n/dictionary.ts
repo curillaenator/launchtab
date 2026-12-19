@@ -2,6 +2,7 @@ import type { SecretBlockLabels } from '@launchtab/editor';
 import type { ThemeId } from '@launchtab/ui/themes';
 import type { AccountError } from '@/account/store';
 import type { Language, Mode } from '@/preferences/store';
+import type { IconMode } from '@/tabs/icons';
 import type { VaultErrorKind } from '@/vault/store';
 
 /** «1 ссылка, 2 ссылки, 5 ссылок» */
@@ -99,6 +100,17 @@ interface Dictionary {
     titleHint: string;
     group: string;
     preview: string;
+    icon: string;
+    iconModes: Record<IconMode, string>;
+    iconAddress: string;
+    iconAddressHint: string;
+    iconAddressError: string;
+    logoQuery: string;
+    logoQueryHint: string;
+    searchLogo: string;
+    searching: string;
+    logoNotFound: string;
+    logoError: string;
   };
   notes: { empty: string };
   notFound: { title: string; home: string };
@@ -244,6 +256,17 @@ export const DICTIONARIES: Record<Language, Dictionary> = {
       titleHint: 'Если оставить пустым, подставится домен.',
       group: 'Группа',
       preview: 'Так будет выглядеть карточка',
+      icon: 'Иконка',
+      iconModes: { auto: 'Автоматически', logo: 'Логотип', custom: 'Свой адрес' },
+      iconAddress: 'Адрес картинки',
+      iconAddressHint: 'Картинка останется на том сайте, где лежит. Нужен https.',
+      iconAddressError: 'Нужен полный адрес картинки, который начинается с https://.',
+      logoQuery: 'Какой логотип найти',
+      logoQueryHint: 'По-английски, например github',
+      searchLogo: 'Найти',
+      searching: 'Ищем…',
+      logoNotFound: 'Ничего не нашлось. Попробуйте другое слово по-английски.',
+      logoError: 'Поиск сейчас не отвечает. Ссылку можно сохранить и без логотипа.',
     },
     notes: { empty: 'Здесь появятся спейсы и заметки.' },
     notFound: { title: 'Страница не найдена', home: 'На главную' },
@@ -382,6 +405,17 @@ export const DICTIONARIES: Record<Language, Dictionary> = {
       titleHint: 'Leave it empty to use the domain.',
       group: 'Group',
       preview: 'This is how the card will look',
+      icon: 'Icon',
+      iconModes: { auto: 'Automatic', logo: 'Logo', custom: 'Custom' },
+      iconAddress: 'Image address',
+      iconAddressHint: 'The image stays on its own site. It has to use https.',
+      iconAddressError: 'Enter a full image address that starts with https://.',
+      logoQuery: 'Logo to look for',
+      logoQueryHint: 'For example, github',
+      searchLogo: 'Search',
+      searching: 'Searching…',
+      logoNotFound: 'Nothing found. Try another word.',
+      logoError: 'Search is not responding. You can save the link without a logo.',
     },
     notes: { empty: 'Your spaces and notes will appear here.' },
     notFound: { title: 'Page not found', home: 'Go home' },

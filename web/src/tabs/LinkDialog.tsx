@@ -5,12 +5,24 @@ import { Label } from '@launchtab/ui/components/label';
 import { NativeSelect, NativeSelectOption } from '@launchtab/ui/components/native-select';
 import { useId, useState, type FormEvent } from 'react';
 import { Field } from '@/components/Field';
+import { useDebounced } from '@/components/useDebounced';
 import { useDictionary } from '@/i18n/useDictionary';
 import { createLink, updateLink } from './actions';
 import { getDomain, parseAddress } from './address';
+import { IconField } from './IconField';
+import { isIconAddress, isLogoUrl, type IconChoice } from './icons';
 import { CARD_CLASS, CardFace } from './LinkCard';
 
 const MAX_TITLE = 100;
+/** Пока адрес набирают, значок для недописанного домена не запрашивается. */
+const PREVIEW_DELAY = 600;
+
+function toChoice(iconUrl: string | null): IconChoice {
+  if (!iconUrl) return { mode: 'auto', logoUrl: '', customUrl: '' };
+  return isLogoUrl(iconUrl)
+    ? { mode: 'logo', logoUrl: iconUrl, customUrl: '' }
+    : { mode: 'custom', logoUrl: '', customUrl: iconUrl };
+}
 
 interface LinkDialogProps {
   /** Без ссылки форма создаёт новую. */
@@ -28,18 +40,23 @@ export function LinkDialog({ link, groupId: initialGroupId, groups, onClose }: L
   const [address, setAddress] = useState(link?.url ?? '');
   const [title, setTitle] = useState(link?.title ?? '');
   const [groupId, setGroupId] = useState(initialGroupId);
+  const [icon, setIcon] = useState(() => toChoice(link?.iconUrl ?? null));
   const [isChecked, setIsChecked] = useState(false);
 
   const url = parseAddress(address);
   const shownTitle = title.trim() || (url && (getDomain(url) ?? url)) || '';
+  const iconUrl = { auto: '', logo: icon.logoUrl, custom: icon.customUrl.trim() }[icon.mode] || null;
+  const isIconValid = !iconUrl || isIconAddress(iconUrl);
+  const previewUrl = useDebounced(url ?? '', PREVIEW_DELAY);
+  const previewIconUrl = useDebounced(isIconValid ? iconUrl : null, icon.mode === 'custom' ? PREVIEW_DELAY : 0);
 
   function submit(event: FormEvent) {
     event.preventDefault();
-    if (!url) {
+    if (!url || !isIconValid) {
       setIsChecked(true);
       return;
     }
-    const values = { url, title: shownTitle.slice(0, MAX_TITLE), groupId, iconUrl: link?.iconUrl ?? null };
+    const values = { url, title: shownTitle.slice(0, MAX_TITLE), groupId, iconUrl };
     void (link ? updateLink(link, values) : createLink(values));
     setIsOpen(false);
   }
@@ -89,9 +106,15 @@ export function LinkDialog({ link, groupId: initialGroupId, groups, onClose }: L
               ))}
             </NativeSelect>
           </div>
+          <IconField
+            choice={icon}
+            address={url ?? ''}
+            error={isChecked && !isIconValid ? t.iconAddressError : null}
+            onChange={setIcon}
+          />
           <figure className='flex flex-col items-center gap-2'>
             <div className={`${CARD_CLASS} max-w-32`}>
-              <CardFace link={{ title: shownTitle, url: url ?? '', iconUrl: link?.iconUrl ?? null }} />
+              <CardFace link={{ title: shownTitle, url: previewUrl, iconUrl: previewIconUrl }} />
             </div>
             <figcaption className='text-sm text-muted-foreground'>{t.preview}</figcaption>
           </figure>

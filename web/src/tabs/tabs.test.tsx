@@ -200,6 +200,41 @@ describe('ссылки', () => {
     expect(db.links.docs.at(-1)).toMatchObject({ url: 'https://www.github.com', groupId: 'home', iconUrl: null });
   });
 
+  test('логотип выбирается из найденных, при сбое поиска ссылка всё равно сохраняется', async () => {
+    const fetch = vi.fn(async () => new Response(null, { status: 503 }));
+    vi.stubGlobal('fetch', fetch);
+    const user = await open();
+    await choose(user, 'Действия со ссылкой «Альфа»', 'Изменить');
+    await user.click(await screen.findByRole('button', { name: 'Логотип' }));
+    const query = screen.getByRole('searchbox', { name: 'Какой логотип найти' });
+    expect(query).toHaveValue('example');
+    await user.type(query, '{Enter}');
+    expect(await screen.findByText(/Поиск сейчас не отвечает/)).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Сохранить' }));
+    await waitFor(() => expect(db.links.update).toHaveBeenCalledOnce());
+    expect(db.links.docs[0]).toMatchObject({ iconUrl: null });
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+
+    fetch.mockResolvedValue(Response.json({ icons: ['logos:example'] }));
+    await choose(user, 'Действия со ссылкой «Альфа»', 'Изменить');
+    await user.click(await screen.findByRole('button', { name: 'Логотип' }));
+    await user.click(screen.getByRole('button', { name: 'Найти' }));
+    await user.click(await screen.findByRole('button', { name: 'example' }));
+    await user.click(screen.getByRole('button', { name: 'Сохранить' }));
+    const iconUrl = 'https://api.iconify.design/logos/example.svg';
+    await waitFor(() => expect(db.links.docs.find((item) => item.id === 'a')).toMatchObject({ iconUrl }));
+    vi.unstubAllGlobals();
+  });
+
+  test('своя иконка не по https отклоняется', async () => {
+    const user = await open();
+    await choose(user, 'Действия со ссылкой «Альфа»', 'Изменить');
+    await user.click(await screen.findByRole('button', { name: 'Свой адрес' }));
+    await user.type(screen.getByRole('textbox', { name: 'Адрес картинки' }), 'http://example.com/a.png{Enter}');
+    expect(screen.getByRole('alert')).toHaveTextContent('начинается с https://');
+    expect(db.links.update).not.toHaveBeenCalled();
+  });
+
   test('правка со сменой группы переносит ссылку в её конец', async () => {
     const user = await open();
     await choose(user, 'Действия со ссылкой «Бета»', 'Изменить');

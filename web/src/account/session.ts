@@ -1,5 +1,6 @@
 import { signInWithGoogle, signOutAndClear, watchUser } from '@launchtab/firebase';
 import { firebaseClient } from '@/firebase';
+import { startVault } from '@/vault/session';
 import { hideAccountError, showAccountError, useAccount } from './store';
 import { syncProfile } from './syncProfile';
 
@@ -7,17 +8,26 @@ import { syncProfile } from './syncProfile';
 
 /** Следит за входом и держит профиль связанным с браузером. Возвращает функцию отписки. */
 export function startAccount(): () => void {
-  let stopSync: (() => void) | undefined;
+  let stopUserData = () => {};
 
   const stopUser = watchUser(firebaseClient.auth, (user) => {
-    stopSync?.();
-    stopSync = user ? syncProfile({ db: firebaseClient.db, uid: user.uid }, () => showAccountError('sync')) : undefined;
+    stopUserData();
+    stopUserData = () => {};
     useAccount.setState({ user });
+    if (!user) return;
+
+    const store = { db: firebaseClient.db, uid: user.uid };
+    const stopProfile = syncProfile(store, () => showAccountError('sync'));
+    const stopVault = startVault(store);
+    stopUserData = () => {
+      stopProfile();
+      stopVault();
+    };
   });
 
   return () => {
     stopUser();
-    stopSync?.();
+    stopUserData();
   };
 }
 

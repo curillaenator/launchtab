@@ -9,12 +9,13 @@ import {
 } from '@launchtab/ui/components/sheet';
 import { ToggleGroup, ToggleGroupItem } from '@launchtab/ui/components/toggle-group';
 import { THEME_IDS } from '@launchtab/ui/themes';
-import { useId, type ReactNode } from 'react';
+import { useId, useState, type ReactNode } from 'react';
 import { AccountSection } from '@/account/AccountSection';
 import SettingsIcon from '@/assets/icons/settings.svg?react';
 import { LANGUAGE_NAMES } from '@/i18n/dictionary';
 import { useDictionary } from '@/i18n/useDictionary';
 import { LANGUAGES, MODES, usePreferences } from '@/preferences/store';
+import { VaultSection } from '@/vault/VaultSection';
 
 interface ChoiceProps<T extends string> {
   label: string;
@@ -54,10 +55,11 @@ function Choice<T extends string>({ label, options, value, onChange, renderOptio
 
 export function SettingsSheet() {
   const t = useDictionary();
+  const [isOpen, setIsOpen] = useState(false);
   const { theme, mode, language, setTheme, setMode, setLanguage } = usePreferences();
 
   return (
-    <Sheet>
+    <Sheet open={isOpen} onOpenChange={setIsOpen}>
       <SheetTrigger render={<Button variant='ghost' size='icon' className='size-10' aria-label={t.settings.title} />}>
         <SettingsIcon aria-hidden className='size-5' />
       </SheetTrigger>
@@ -93,6 +95,7 @@ export function SettingsSheet() {
             onChange={setLanguage}
             renderOption={(id) => <span lang={id}>{LANGUAGE_NAMES[id]}</span>}
           />
+          <VaultSection onOpenDialog={() => setIsOpen(false)} />
           <AccountSection />
         </div>
       </SheetContent>

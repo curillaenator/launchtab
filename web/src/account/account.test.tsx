@@ -5,6 +5,7 @@ import {
   updatePreferences,
   watchPreferences,
   watchUser,
+  watchVault,
   type Preferences as Profile,
   type User,
 } from '@launchtab/firebase';
@@ -43,6 +44,7 @@ beforeEach(() => {
     setProfile = (value) => act(() => onData(value));
     return stopProfile;
   });
+  vi.mocked(watchVault).mockReturnValue(vi.fn());
   render(<RouterProvider router={createMemoryRouter(routes)} />);
   stop = startAccount();
 });

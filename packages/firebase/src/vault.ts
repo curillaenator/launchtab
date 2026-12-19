@@ -1,4 +1,4 @@
-import { Bytes, onSnapshot, runTransaction, updateDoc } from 'firebase/firestore';
+import { Bytes, onSnapshot, runTransaction } from 'firebase/firestore';
 import type { Values, Vault, WrappedKey } from './entities';
 import { created, paths, readEntity, updated, type UserStore } from './store';
 
@@ -39,8 +39,17 @@ export async function createVault(store: UserStore, vault: Values<Vault>) {
   });
 }
 
-/** Меняет обёртки ключа данных. Сам ключ и секреты остаются прежними. */
+/**
+ * Меняет обёртки ключа данных. Сам ключ и секреты остаются прежними.
+ * Без сети транзакция завершается ошибкой, а обычная запись ждала бы бесконечно.
+ */
 export async function updateVaultKeys(store: UserStore, keys: Partial<Pick<Vault, 'password' | 'recovery'>>) {
   const stored = Object.entries(keys).map(([name, key]) => [name, toStoredKey(key)]);
-  await updateDoc(paths(store).vault, { ...Object.fromEntries(stored), ...updated() });
+  const values = { ...Object.fromEntries(stored), ...updated() };
+  const ref = paths(store).vault;
+
+  await runTransaction(store.db, async (transaction) => {
+    if (!(await transaction.get(ref)).exists()) throw new Error('Хранилище не найдено');
+    transaction.update(ref, values);
+  });
 }

@@ -1,6 +1,7 @@
 import type { ThemeId } from '@launchtab/ui/themes';
 import type { AccountError } from '@/account/store';
 import type { Language, Mode } from '@/preferences/store';
+import type { VaultErrorKind } from '@/vault/store';
 
 interface Dictionary {
   navigation: string;
@@ -13,6 +14,34 @@ interface Dictionary {
     signOut: string;
     hideError: string;
     errors: Record<AccountError, string>;
+  };
+  vault: {
+    title: string;
+    status: { none: string; locked: string; unlocked: string };
+    create: string;
+    unlock: string;
+    lock: string;
+    changePassword: string;
+    account: string;
+    password: string;
+    currentPassword: string;
+    newPassword: string;
+    repeatPassword: string;
+    recoveryCode: string;
+    forgotPassword: string;
+    createDescription: string;
+    unlockDescription: string;
+    recoverDescription: string;
+    changeDescription: string;
+    passwordHint: string;
+    codeTitle: string;
+    codeDescription: string;
+    copy: string;
+    copied: string;
+    codeSaved: string;
+    done: string;
+    unavailable: string;
+    errors: Record<VaultErrorKind, string>;
   };
   themes: Record<ThemeId, string>;
   modes: Record<Mode, string>;
@@ -46,6 +75,46 @@ export const DICTIONARIES: Record<Language, Dictionary> = {
         signIn: 'Не удалось войти. Проверьте сеть и разрешение на всплывающие окна.',
         signOut: 'Не удалось выйти. Попробуйте ещё раз.',
         sync: 'Настройки не сохранились в профиле. Перезагрузите страницу.',
+      },
+    },
+    vault: {
+      title: 'Секреты',
+      status: {
+        none: 'Хранилище секретов ещё не создано.',
+        locked: 'Хранилище закрыто.',
+        unlocked: 'Хранилище открыто. Закроется через 5 минут бездействия.',
+      },
+      create: 'Создать хранилище',
+      unlock: 'Открыть хранилище',
+      lock: 'Закрыть хранилище',
+      changePassword: 'Сменить мастер-пароль',
+      account: 'Аккаунт',
+      password: 'Мастер-пароль',
+      currentPassword: 'Текущий мастер-пароль',
+      newPassword: 'Новый мастер-пароль',
+      repeatPassword: 'Повторите пароль',
+      recoveryCode: 'Код восстановления',
+      forgotPassword: 'Забыли пароль?',
+      createDescription:
+        'Мастер-пароль открывает все секретные блоки. Он не отправляется на сервер, сбросить его нельзя.',
+      unlockDescription: 'Введите мастер-пароль, чтобы увидеть секретные блоки.',
+      recoverDescription: 'Введите код восстановления и задайте новый мастер-пароль.',
+      changeDescription: 'Секреты и код восстановления останутся прежними.',
+      passwordHint: 'Не короче 12 символов',
+      codeTitle: 'Сохраните код восстановления',
+      codeDescription:
+        'Код показывается один раз. Без него и без мастер-пароля секреты не восстановить. Храните его отдельно от пароля.',
+      copy: 'Скопировать',
+      copied: 'Скопировано',
+      codeSaved: 'Я сохранил(а) код',
+      done: 'Готово',
+      unavailable: 'Не удалось загрузить хранилище. Проверьте сеть и вход в аккаунт.',
+      errors: {
+        wrongPassword: 'Пароль не подошёл.',
+        wrongCode: 'Код не подошёл.',
+        mismatch: 'Пароли не совпадают.',
+        tooShort: 'Пароль короче 12 символов.',
+        unknown: 'Не удалось сохранить. Проверьте сеть и попробуйте ещё раз.',
       },
     },
     themes: {
@@ -84,6 +153,46 @@ export const DICTIONARIES: Record<Language, Dictionary> = {
         signIn: 'Could not sign in. Check your connection and allow pop-ups.',
         signOut: 'Could not sign out. Please try again.',
         sync: 'Settings were not saved to your profile. Reload the page.',
+      },
+    },
+    vault: {
+      title: 'Secrets',
+      status: {
+        none: 'The secret vault has not been created yet.',
+        locked: 'The vault is locked.',
+        unlocked: 'The vault is open. It locks after 5 minutes of inactivity.',
+      },
+      create: 'Create vault',
+      unlock: 'Unlock vault',
+      lock: 'Lock vault',
+      changePassword: 'Change master password',
+      account: 'Account',
+      password: 'Master password',
+      currentPassword: 'Current master password',
+      newPassword: 'New master password',
+      repeatPassword: 'Repeat password',
+      recoveryCode: 'Recovery code',
+      forgotPassword: 'Forgot password?',
+      createDescription:
+        'The master password opens all secret blocks. It is never sent to the server and cannot be reset.',
+      unlockDescription: 'Enter the master password to see secret blocks.',
+      recoverDescription: 'Enter the recovery code and choose a new master password.',
+      changeDescription: 'Your secrets and recovery code stay the same.',
+      passwordHint: 'At least 12 characters',
+      codeTitle: 'Save your recovery code',
+      codeDescription:
+        'The code is shown only once. Without it and the master password, your secrets cannot be recovered. Keep it apart from the password.',
+      copy: 'Copy',
+      copied: 'Copied',
+      codeSaved: 'I have saved the code',
+      done: 'Done',
+      unavailable: 'Could not load the vault. Check your connection and sign-in.',
+      errors: {
+        wrongPassword: 'Wrong password.',
+        wrongCode: 'Wrong code.',
+        mismatch: 'Passwords do not match.',
+        tooShort: 'The password is shorter than 12 characters.',
+        unknown: 'Could not save. Check your connection and try again.',
       },
     },
     themes: {

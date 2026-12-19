@@ -7,6 +7,7 @@ import NotesIcon from '@/assets/icons/document.svg?react';
 import TabsIcon from '@/assets/icons/grid.svg?react';
 import { useDictionary } from '@/i18n/useDictionary';
 import { SettingsSheet } from '@/settings/SettingsSheet';
+import { VaultDialog } from '@/vault/VaultDialog';
 
 const SECTIONS = [
   { to: '/', label: 'Tabs', Icon: TabsIcon },
@@ -48,6 +49,7 @@ export function AppLayout() {
       <main className='mx-auto w-full max-w-screen-2xl flex-1 px-4 py-6 md:px-6'>
         <Outlet />
       </main>
+      <VaultDialog />
     </div>
   );
 }

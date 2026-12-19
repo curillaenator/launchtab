@@ -9,7 +9,7 @@ export const SlashMenu = Extension.create<{ ui: EditorUi }>({
   name: 'slashMenu',
 
   addOptions() {
-    return { ui: { openDialog: () => {} } };
+    return { ui: { openDialog: () => {}, pickImages: () => {} } };
   },
 
   addProseMirrorPlugins() {

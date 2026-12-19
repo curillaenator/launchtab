@@ -4,6 +4,7 @@ import {
   CodeIcon,
   Columns2Icon,
   FileTextIcon,
+  ImageIcon,
   InfoIcon,
   KeyRoundIcon,
   ListTreeIcon,
@@ -11,20 +12,24 @@ import {
   SmileIcon,
   TableIcon,
   TextQuoteIcon,
+  WorkflowIcon,
   type LucideIcon,
 } from 'lucide-react';
 import { insertColumns } from '../blocks/columns';
 import { insertBlock } from '../insertBlock';
 import { EDITOR_LABELS } from '../labels';
 
-export type DialogName = 'link' | 'noteLink' | 'emoji';
+export type DialogName = 'link' | 'noteLink' | 'emoji' | 'alt' | 'diagram' | 'lightbox';
 
 /** Действия, которым нужно окно: их выполняет NoteEditor. */
 export interface EditorUi {
   openDialog: (name: DialogName) => void;
+  /** Выбор файлов с картинками. */
+  pickImages: () => void;
 }
 
 export type InsertId =
+  | 'image'
   | 'table'
   | 'columns'
   | 'callout'
@@ -33,6 +38,7 @@ export type InsertId =
   | 'divider'
   | 'tasks'
   | 'contents'
+  | 'diagram'
   | 'noteLink'
   | 'secret'
   | 'emoji';
@@ -47,6 +53,12 @@ export interface InsertItem {
 
 /** Один список для кнопки «Вставить» и меню «/». */
 export const INSERT_ITEMS: InsertItem[] = [
+  {
+    id: 'image',
+    Icon: ImageIcon,
+    keywords: 'photo picture фото изображение',
+    run: (_editor, ui) => ui.pickImages(),
+  },
   {
     id: 'table',
     Icon: TableIcon,
@@ -113,6 +125,12 @@ export const INSERT_ITEMS: InsertItem[] = [
         .focus()
         .command(insertBlock(({ nodes }) => nodes.tableOfContents!.create()))
         .run(),
+  },
+  {
+    id: 'diagram',
+    Icon: WorkflowIcon,
+    keywords: 'draw.io drawio chart диаграмма',
+    run: (_editor, ui) => ui.openDialog('diagram'),
   },
   {
     id: 'noteLink',

@@ -2,7 +2,11 @@ import { NoteEditor } from '@launchtab/editor';
 import { SCHEMA_VERSION } from '@launchtab/editor/schema-version';
 import { useState } from 'react';
 import { usePreferences } from '@/preferences/store';
+import { createNoteImages } from '@/notes/noteImages';
 import { secretVault } from '@/vault/secretVault';
+
+/** Картинки этой страницы живут только в памяти. */
+const images = createNoteImages({ loadOne: async () => null, save: () => crypto.randomUUID() });
 
 const CONTENT = {
   type: 'doc',
@@ -23,6 +27,7 @@ export default function SecretBlockPage() {
         isEditable
         language={language}
         vault={secretVault}
+        images={images}
         onNavigate={() => {}}
         onChange={(getContent) => setContent(getContent())}
       />

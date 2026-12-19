@@ -16,7 +16,6 @@
     "@launchtab/ui": "workspace:*",
     "@tiptap/core": "3.35.2",
     "@tiptap/extension-code-block-lowlight": "3.35.2",
-    "@tiptap/extension-file-handler": "3.35.2",
     "@tiptap/extension-link": "3.35.2",
     "@tiptap/extension-list": "3.35.2",
     "@tiptap/extension-table": "3.35.2",

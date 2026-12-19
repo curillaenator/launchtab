@@ -8,6 +8,7 @@ import { Column, Columns } from './blocks/columns';
 import { NoteLink } from './blocks/noteLink';
 import { tableExtensions } from './blocks/table';
 import { TableOfContents } from './blocks/tableOfContents';
+import { Diagram, Image } from './images/nodes';
 import type { EditorLabels } from './labels';
 import { NoteTextLink } from './link';
 import type { EditorUi } from './menu/insertItems';
@@ -34,6 +35,8 @@ export const createExtensions = (labels: EditorLabels, ui: EditorUi) => [
   Callout,
   TableOfContents,
   NoteLink,
+  Image,
+  Diagram,
   SecretBlock,
   SelectBeforeDelete,
   SlashMenu.configure({ ui }),

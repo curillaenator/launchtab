@@ -1,4 +1,15 @@
-import { doc, getDoc, getDocs, orderBy, query, setDoc, updateDoc, where, writeBatch } from 'firebase/firestore';
+import {
+  doc,
+  getDoc,
+  getDocFromServer,
+  getDocs,
+  orderBy,
+  query,
+  setDoc,
+  updateDoc,
+  where,
+  writeBatch,
+} from 'firebase/firestore';
 import { compressContent, decompressContent } from './content';
 import type { ContentNode, Note, NoteBody, NoteImage, Space, Values } from './entities';
 import { unpublishNote } from './publishing';
@@ -95,10 +106,33 @@ export async function createNoteImage(store: UserStore, imageId: string, image: 
   await setDoc(doc(paths(store).noteImages, imageId), { ...values, ...created() });
 }
 
-export async function getNoteImage(store: UserStore, imageId: string): Promise<NoteImage | null> {
-  return readEntity<NoteImage>(await getDoc(doc(paths(store).noteImages, imageId)));
+/** Все картинки заметки одним запросом. Без сети отвечает кэш браузера. */
+export async function getNoteImages(store: UserStore, noteId: string): Promise<NoteImage[]> {
+  const snapshot = await getDocs(query(paths(store).noteImages, where('noteId', '==', noteId)));
+  return snapshot.docs.map((item) => readEntity<NoteImage>(item)!);
 }
 
-export async function deleteNoteImage(store: UserStore, imageId: string) {
-  await deleteAll(store.db, [doc(paths(store).noteImages, imageId)]);
+/** Запас для отмены правки и для черновиков на других устройствах. */
+const UNUSED_IMAGE_LIFETIME = 7 * 24 * 60 * 60 * 1000;
+
+/**
+ * Удаляет картинки, на которые нет ссылки в сохранённом документе и которые старше 7 дней.
+ * Документ читается с сервера: в кэше может лежать старый, где новой картинки ещё нет.
+ */
+export async function deleteUnusedImages(store: UserStore, noteId: string, images: NoteImage[], now = Date.now()) {
+  const old = images.filter((image) => now - image.createdAt.getTime() > UNUSED_IMAGE_LIFETIME);
+  if (old.length === 0) return;
+  const body = readEntity<StoredBody>(await getDocFromServer(doc(paths(store).noteBodies, noteId)));
+  if (!body) return;
+
+  const text = JSON.stringify(await decompressContent(body.content));
+  const unused = old.filter((image) => !text.includes(image.id));
+  await deleteAll(
+    store.db,
+    unused.map((image) => doc(paths(store).noteImages, image.id)),
+  );
+}
+
+export async function getNoteImage(store: UserStore, imageId: string): Promise<NoteImage | null> {
+  return readEntity<NoteImage>(await getDoc(doc(paths(store).noteImages, imageId)));
 }

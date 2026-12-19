@@ -14,8 +14,10 @@ import {
   deleteLinkGroup,
   deleteNote,
   deleteSpace,
+  deleteUnusedImages,
   getNoteBody,
   getNoteImage,
+  getNoteImages,
   getPublishedImage,
   getPublishedNote,
   MAX_BINARY_SIZE,
@@ -206,6 +208,25 @@ describe('заметки', () => {
     await expect(add(createNoteImage, store, largest)).resolves.toBeTruthy();
     const tooLarge = { ...image, data: new Uint8Array(MAX_BINARY_SIZE + 1), noteId: 'n1' };
     await expect(add(createNoteImage, store, tooLarge)).rejects.toThrow(ContentTooLargeError);
+  });
+
+  test('неиспользуемая картинка удаляется через 7 дней, используемая остаётся', async () => {
+    const store = user('anna');
+    const noteId = await addNote(store, 's1', 'Заметка');
+    const used = await add(createNoteImage, store, { ...image, noteId });
+    const unused = await add(createNoteImage, store, { ...image, noteId });
+    const content = { type: 'doc', content: [{ type: 'image', attrs: { imageId: used } }] };
+    await saveNoteBody(store, noteId, content, 1);
+    await add(createNoteImage, store, { ...image, noteId: 'другая' });
+
+    const images = await getNoteImages(store, noteId);
+    const ids = async () => (await getNoteImages(store, noteId)).map(({ id }) => id).toSorted();
+    expect(await ids()).toEqual([used, unused].toSorted());
+    const day = 24 * 60 * 60 * 1000;
+    await deleteUnusedImages(store, noteId, images, Date.now() + 6.9 * day);
+    expect(await ids()).toHaveLength(2);
+    await deleteUnusedImages(store, noteId, images, Date.now() + 7.1 * day);
+    expect(await ids()).toEqual([used]);
   });
 });
 

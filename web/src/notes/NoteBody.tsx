@@ -8,6 +8,7 @@ import { ErrorState } from '@/components/ErrorState';
 import { usePreferences } from '@/preferences/store';
 import { secretVault } from '@/vault/secretVault';
 import { saveNoteBody } from './actions';
+import { openNoteImages } from './noteImages';
 import { NoteBodySkeleton } from './NoteBodySkeleton';
 
 const SAVE_DELAY = 1000;
@@ -18,7 +19,11 @@ export default function NoteBody({ note, notes }: { note: Note; notes: Note[] })
   const navigate = useNavigate();
   const body = useQuery({
     queryKey: ['noteBody', note.id],
-    queryFn: async () => (await import('@launchtab/firebase')).getNoteBody(store, note.id),
+    queryFn: async () => {
+      const api = await import('@launchtab/firebase');
+      const data = await api.getNoteBody(store, note.id);
+      return data && { ...data, images: openNoteImages(api, store, note.id) };
+    },
     // Редактор читает документ один раз, при открытии он должен быть свежим
     gcTime: 0,
     staleTime: Infinity,
@@ -34,6 +39,9 @@ export default function NoteBody({ note, notes }: { note: Note; notes: Note[] })
   const saveLatest = useEffectEvent(save);
   useEffect(() => () => saveLatest(), []);
 
+  const images = body.data?.images;
+  useEffect(() => images?.hold(), [images]);
+
   if (body.data) {
     return (
       <NoteEditor
@@ -42,6 +50,7 @@ export default function NoteBody({ note, notes }: { note: Note; notes: Note[] })
         isEditable={!note.isLocked}
         language={language}
         vault={secretVault}
+        images={body.data.images}
         notes={notes.filter((item) => item.id !== note.id)}
         onNavigate={navigate}
         onChange={(getContent) => {

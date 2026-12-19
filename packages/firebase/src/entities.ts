@@ -55,7 +55,7 @@ export type ImageMimeType = (typeof IMAGE_MIME_TYPES)[number];
 export interface NoteImage extends Entity {
   noteId: string;
   mimeType: ImageMimeType;
-  data: Uint8Array;
+  data: Uint8Array<ArrayBuffer>;
   width: number;
   height: number;
 }

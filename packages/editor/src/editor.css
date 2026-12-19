@@ -264,7 +264,59 @@
     }
   }
 
+  [data-picture] {
+    position: relative;
+    width: 100%;
+    max-width: 100%;
+
+    /* Рамка по размеру картинки: маленькая не растягивается, ручка стоит на её краю */
+    &:has(> img) {
+      width: fit-content;
+    }
+
+    img {
+      width: auto;
+      max-width: 100%;
+      height: auto;
+      border-radius: var(--radius);
+    }
+  }
+  [data-type='diagram'] img {
+    /* Фон схемы прозрачный, а линии чёрные */
+    background: white;
+    /* Пустая схема приходит точкой 1×1: без размера её не видно */
+    min-width: 6rem;
+    min-height: 4rem;
+    object-fit: scale-down;
+  }
+  &[contenteditable='false'] [data-picture] img {
+    cursor: zoom-in;
+  }
+  [data-resize-handle] {
+    display: none;
+    position: absolute;
+    inset-block: 0;
+    right: 0;
+    width: 1rem;
+    cursor: ew-resize;
+    touch-action: none;
+
+    &::after {
+      position: absolute;
+      top: 50%;
+      right: 0.25rem;
+      width: 0.375rem;
+      height: 2.5rem;
+      border: 1px solid white;
+      border-radius: 1rem;
+      background: var(--primary);
+      transform: translateY(-50%);
+      content: '';
+    }
+  }
+
   .ProseMirror-selectednode > :is([data-type='table-of-contents'], [data-type='secret-block']),
+  .ProseMirror-selectednode [data-picture] > :first-child,
   [data-type='columns'].ProseMirror-selectednode {
     border-radius: var(--radius);
     box-shadow: 0 0 0 3px var(--ring);
@@ -275,6 +327,17 @@
 }
 
 @container (width >= 36rem) {
+  .note-content [data-type='image'] [data-picture] {
+    width: var(--picture-width);
+
+    &:has(> img) {
+      width: fit-content;
+      max-width: var(--picture-width);
+    }
+  }
+  .note-content [data-resize-handle] {
+    display: block;
+  }
   .note-content [data-type='columns'] {
     flex-direction: row;
 

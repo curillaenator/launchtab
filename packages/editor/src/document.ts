@@ -6,7 +6,7 @@ import { SCHEMA_VERSION } from './schemaVersion';
 
 let cachedSchema: Schema | undefined;
 export const getNoteSchema = () =>
-  (cachedSchema ??= getSchema(createExtensions(EDITOR_LABELS.ru, { openDialog: () => {} })));
+  (cachedSchema ??= getSchema(createExtensions(EDITOR_LABELS.ru, { openDialog: () => {}, pickImages: () => {} })));
 
 type Attributes = Record<string, unknown> | undefined;
 

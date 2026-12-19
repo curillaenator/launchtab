@@ -13,9 +13,11 @@ import {
   ArrowRightIcon,
   ChevronDownIcon,
   CornerLeftUpIcon,
+  ExpandIcon,
   ExternalLinkIcon,
   FileTextIcon,
   PaintBucketIcon,
+  PencilIcon,
   PlusIcon,
   StretchHorizontalIcon,
   Trash2Icon,
@@ -26,6 +28,8 @@ import { addColumn, MAX_COLUMNS, moveColumn, removeColumn, setWideColumn } from 
 import { notePath } from '../blocks/noteLink';
 import { CALLOUT_KINDS, CELL_FILLS, type CalloutKind, type CellFill } from '../colors';
 import { useLabels } from '../context';
+import { useImage } from '../images/context';
+import { IMAGE_WIDTHS } from '../images/widths';
 import { Floating } from './Floating';
 import type { EditorUi } from './insertItems';
 import { ToolButton, ToolMenu } from './ToolMenu';
@@ -40,6 +44,8 @@ interface ToolsProps {
 
 const TOOLS: Record<string, ((props: ToolsProps) => ReactNode) | null> = {
   callout: CalloutTools,
+  image: ImageTools,
+  diagram: DiagramTools,
   columns: ColumnsTools,
   noteLink: NoteLinkTools,
   table: TableTools,
@@ -125,6 +131,76 @@ export function BlockTools({ editor, ui, onNavigate, ref }: BlockToolsProps) {
       </Toolbar>
     </Floating>
   );
+}
+
+function ImageTools({ editor, node, position, ui }: ToolsProps) {
+  const labels = useLabels().image;
+  const { imageId, width } = node.attrs;
+  const isReady = useImage(imageId).status === 'ready' || !imageId;
+
+  return (
+    <>
+      <ToolMenu
+        editor={editor}
+        label={`${labels.width}: ${width}%`}
+        hasText
+        icon={<ChevronDownIcon className='order-1' />}
+      >
+        <DropdownMenuRadioGroup
+          aria-label={labels.width}
+          value={width}
+          onValueChange={(value: number) => editor.view.dispatch(keepSelected(editor, position, 'width', value))}
+        >
+          {IMAGE_WIDTHS.map((value) => (
+            <DropdownMenuRadioItem key={value} value={value} closeOnClick>
+              {value}%
+            </DropdownMenuRadioItem>
+          ))}
+        </DropdownMenuRadioGroup>
+      </ToolMenu>
+      <PictureTools ui={ui} isReady={isReady} />
+    </>
+  );
+}
+
+function DiagramTools({ node, ui }: ToolsProps) {
+  const labels = useLabels().image;
+  const isReady = useImage(node.attrs.imageId).status === 'ready';
+
+  return (
+    <>
+      <ToolButton
+        label={labels.editDiagram}
+        hasText
+        icon={<PencilIcon />}
+        isDisabled={!isReady}
+        onClick={() => ui.openDialog('diagram')}
+      />
+      <PictureTools ui={ui} isReady={isReady} />
+    </>
+  );
+}
+
+function PictureTools({ ui, isReady }: Pick<ToolsProps, 'ui'> & { isReady: boolean }) {
+  const labels = useLabels().image;
+
+  return (
+    <>
+      <ToolButton label={labels.alt} hasText onClick={() => ui.openDialog('alt')} />
+      <ToolButton
+        label={labels.open}
+        icon={<ExpandIcon />}
+        isDisabled={!isReady}
+        onClick={() => ui.openDialog('lightbox')}
+      />
+    </>
+  );
+}
+
+/** Смена атрибута снимает выделение с блока, и его инструменты исчезли бы. */
+function keepSelected(editor: Editor, position: number, name: string, value: unknown) {
+  const transaction = editor.state.tr.setNodeAttribute(position, name, value);
+  return transaction.setSelection(NodeSelection.create(transaction.doc, position));
 }
 
 function CalloutTools({ editor, node, position }: ToolsProps) {

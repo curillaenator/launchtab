@@ -1,4 +1,5 @@
 import type { CalloutKind, CellFill, TextColor } from './colors';
+import type { ImageProblem } from './images/compress';
 import type { InsertId } from './menu/insertItems';
 import type { SecretBlockLabels } from './secretBlock/context';
 
@@ -80,6 +81,27 @@ export interface EditorLabels {
     noFill: string;
     fills: Record<CellFill, string>;
   };
+  image: {
+    image: string;
+    diagram: string;
+    loading: string;
+    missing: string;
+    open: string;
+    width: string;
+    alt: string;
+    altHint: string;
+    zoomIn: string;
+    zoomOut: string;
+    preparing: string;
+    errors: Record<ImageProblem, (name: string) => string>;
+    editDiagram: string;
+    diagramEditor: string;
+    diagramLoading: string;
+    diagramTooLarge: string;
+    diagramFailed: string;
+    diagramNeedsNetwork: string;
+    diagramNeedsWidth: string;
+  };
   secretBlock: SecretBlockLabels;
 }
 
@@ -121,6 +143,8 @@ export const EDITOR_LABELS: Record<EditorLanguage, EditorLabels> = {
     alignments: { left: 'По левому краю', center: 'По центру', right: 'По правому краю', justify: 'По ширине' },
     insert: 'Вставить',
     insertItems: {
+      image: 'Картинка',
+      diagram: 'Схема',
       table: 'Таблица',
       columns: 'Колонки',
       callout: 'Блок-подсказка',
@@ -204,6 +228,30 @@ export const EDITOR_LABELS: Record<EditorLanguage, EditorLabels> = {
         danger: 'Красная',
       },
     },
+    image: {
+      image: 'Картинка',
+      diagram: 'Схема',
+      loading: 'Картинка загружается',
+      missing: 'Не удалось загрузить',
+      open: 'Открыть на весь экран',
+      width: 'Ширина',
+      alt: 'Описание',
+      altHint: 'Его прочитает экранный диктор. Оно же видно, если картинка не загрузилась.',
+      zoomIn: 'Увеличить',
+      zoomOut: 'Уменьшить',
+      preparing: 'Подготовка картинки…',
+      errors: {
+        unreadable: (name) => `Не удалось прочитать «${name}». Подойдут JPEG, PNG, WebP и GIF.`,
+        gifTooLarge: (name) => `«${name}» больше 1 МБ. GIF нельзя сжать без потери анимации.`,
+      },
+      editDiagram: 'Изменить схему',
+      diagramEditor: 'Редактор схем draw.io',
+      diagramLoading: 'Загружается редактор draw.io…',
+      diagramTooLarge: 'Схема больше 1 МБ. Уменьшите её или уберите вложенные картинки.',
+      diagramFailed: 'Редактор не вернул схему. Попробуйте сохранить ещё раз.',
+      diagramNeedsNetwork: 'Редактор схем открывается с сайта draw.io, для него нужна сеть.',
+      diagramNeedsWidth: 'Схемы можно править на экране шириной от 768 px. На телефоне их можно только смотреть.',
+    },
     secretBlock: {
       title: 'Заголовок, виден без пароля',
       titleHint: 'Шифруется только текст. Заголовок виден всем, кто откроет заметку.',
@@ -245,6 +293,8 @@ export const EDITOR_LABELS: Record<EditorLanguage, EditorLabels> = {
     alignments: { left: 'Left', center: 'Center', right: 'Right', justify: 'Justify' },
     insert: 'Insert',
     insertItems: {
+      image: 'Image',
+      diagram: 'Diagram',
       table: 'Table',
       columns: 'Columns',
       callout: 'Callout',
@@ -320,6 +370,31 @@ export const EDITOR_LABELS: Record<EditorLanguage, EditorLabels> = {
       fill: 'Fill',
       noFill: 'No fill',
       fills: { muted: 'Light gray', strong: 'Gray', info: 'Blue', success: 'Green', warning: 'Orange', danger: 'Red' },
+    },
+    image: {
+      image: 'Image',
+      diagram: 'Diagram',
+      loading: 'The image is loading',
+      missing: 'Could not load',
+      open: 'Open full screen',
+      width: 'Width',
+      alt: 'Description',
+      altHint: 'Screen readers read it aloud. It is also shown when the image does not load.',
+      zoomIn: 'Zoom in',
+      zoomOut: 'Zoom out',
+      preparing: 'Preparing the image…',
+      errors: {
+        unreadable: (name) => `Could not read “${name}”. Use JPEG, PNG, WebP or GIF.`,
+        gifTooLarge: (name) =>
+          `“${name}” is larger than 1 MB. A GIF cannot be compressed without losing its animation.`,
+      },
+      editDiagram: 'Edit diagram',
+      diagramEditor: 'draw.io diagram editor',
+      diagramLoading: 'Loading the draw.io editor…',
+      diagramTooLarge: 'The diagram is larger than 1 MB. Make it smaller or remove embedded images.',
+      diagramFailed: 'The editor did not return the diagram. Try saving again.',
+      diagramNeedsNetwork: 'The diagram editor opens from the draw.io website and needs a connection.',
+      diagramNeedsWidth: 'Diagrams can be edited on screens at least 768 px wide. On a phone you can only view them.',
     },
     secretBlock: {
       title: 'Title, visible without a password',

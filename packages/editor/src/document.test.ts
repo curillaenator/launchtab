@@ -6,7 +6,7 @@ import { createExtensions } from './extensions';
 import { EDITOR_LABELS } from './labels';
 import { SCHEMA_VERSION } from './schemaVersion';
 
-const extensions = createExtensions(EDITOR_LABELS.ru, { openDialog: () => {} });
+const extensions = createExtensions(EDITOR_LABELS.ru, { openDialog: () => {}, pickImages: () => {} });
 const text = (value: string, ...marks: NonNullable<JSONContent['marks']>): JSONContent => ({
   type: 'text',
   text: value,
@@ -60,6 +60,9 @@ const BLOCKS: Record<string, JSONContent> = {
   },
   оглавление: { type: 'tableOfContents', attrs: { title: 'Содержание' } },
   'ссылка на заметку': { type: 'noteLink', attrs: { noteId: 'abc' }, content: [text('Другая')] },
+  картинка: { type: 'image', attrs: { imageId: 'img1', width: 50, alt: 'Кот' } },
+  'картинка с чужого сайта': { type: 'image', attrs: { src: 'https://example.com/a.png' } },
+  схема: { type: 'diagram', attrs: { imageId: 'img2', alt: 'План' } },
   секрет: { type: 'secretBlock', attrs: { version: 1, title: 'Почта', iv: 'aXY=', ciphertext: 'dGV4dA==' } },
 };
 
@@ -81,6 +84,12 @@ describe.each(Object.entries(BLOCKS))('%s', (_name, block) => {
   });
 });
 
+/** Блок рядом с текстом, чтобы проверка нашла его. */
+const spread = (block: JSONContent): JSONContent => ({
+  type: 'callout',
+  content: [paragraph(text('внутри')), block],
+});
+
 describe('документ, который нельзя сохранять', () => {
   const known = paragraph(text('Знакомый текст'));
 
@@ -98,6 +107,8 @@ describe('документ, который нельзя сохранять', () 
     ['незнакомый цвет', paragraph(text('внутри', { type: 'textStyle', attrs: { color: 'pink' } }))],
     ['незнакомый вид подсказки', { type: 'callout', attrs: { kind: 'tip' }, content: [paragraph(text('внутри'))] }],
     ['опасная ссылка', paragraph(text('внутри', { type: 'link', attrs: { href: 'javascript:alert(1)' } }))],
+    ['картинка внутри адреса', spread({ type: 'image', attrs: { src: 'data:image/png;base64,AAAA' } })],
+    ['незнакомая ширина', spread({ type: 'image', attrs: { imageId: 'a', width: 33 } })],
     ['узел не на своём месте', { type: 'column', content: [paragraph(text('внутри'))] }],
   ])('%s', (name, block) => {
     const { content, isSupported } = openDocument(doc(known, block), SCHEMA_VERSION);

@@ -1,4 +1,4 @@
-import { generateKeyBetween } from 'fractional-indexing';
+import { generateKeyBetween, generateNKeysBetween } from 'fractional-indexing';
 
 interface Ordered {
   id: string;
@@ -23,3 +23,6 @@ export function orderAt(sorted: Ordered[], index: number): string {
   const next = sorted.slice(index).find((item) => previous === null || item.order > previous)?.order ?? null;
   return generateKeyBetween(previous, next);
 }
+
+/** Значения order для готового списка. */
+export const ordersFor = (count: number) => generateNKeysBetween(null, null, count);

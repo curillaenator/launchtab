@@ -10,6 +10,9 @@ import TabsIcon from '@/assets/icons/grid.svg?react';
 import { Background } from '@/backgrounds/Background';
 import { queryClient } from '@/data/queryClient';
 import { useDictionary } from '@/i18n/useDictionary';
+import { MigrationReport } from '@/migration/MigrationReport';
+import { MigrationScreen } from '@/migration/MigrationScreen';
+import { useMigration } from '@/migration/store';
 import { usePreferences } from '@/preferences/store';
 import { SettingsSheet } from '@/settings/SettingsSheet';
 import { VaultDialog } from '@/vault/VaultDialog';
@@ -22,7 +25,7 @@ const SECTIONS = [
 export function AppLayout() {
   const t = useDictionary();
   const isSignedOut = useAccount((state) => state.user === null);
-
+  const isMigrating = useMigration((state) => state.status !== 'idle');
   const mode = usePreferences((state) => state.mode);
 
   return (
@@ -56,9 +59,10 @@ export function AppLayout() {
         </header>
         <AccountNotice />
         <main className='mx-auto w-full max-w-screen-2xl flex-1 px-4 py-6 md:px-6'>
-          <Outlet />
+          {isMigrating ? <MigrationScreen /> : <Outlet />}
         </main>
         <VaultDialog />
+        <MigrationReport />
         <Toaster theme={mode} containerAriaLabel={t.common.notifications} />
       </div>
     </QueryClientProvider>

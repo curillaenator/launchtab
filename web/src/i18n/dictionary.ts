@@ -46,6 +46,18 @@ interface Dictionary {
     hideError: string;
     errors: Record<AccountError, string>;
   };
+  migration: {
+    title: string;
+    text: string;
+    progress: (done: number, total: number) => string;
+    failedTitle: string;
+    failedText: string;
+    reportTitle: string;
+    reportText: string;
+    reportClose: string;
+    lost: string;
+    partial: string;
+  };
   vault: {
     title: string;
     status: { none: string; locked: string; unlocked: string };
@@ -240,6 +252,18 @@ export const DICTIONARIES: Record<Language, Dictionary> = {
         signOut: 'Не удалось выйти. Попробуйте ещё раз.',
         sync: 'Настройки не сохранились в профиле. Перезагрузите страницу.',
       },
+    },
+    migration: {
+      title: 'Переносим ваши данные',
+      text: 'LaunchTab обновился. Закладки, заметки и настройки переезжают в новую версию, это нужно один раз.',
+      progress: (done, total) => `Заметок готово: ${done} из ${total}`,
+      failedTitle: 'Перенос прервался',
+      failedText: 'Проверьте сеть и повторите. Ваши данные целы, перенос продолжится с места остановки.',
+      reportTitle: 'Не всё удалось перенести',
+      reportText: 'Старые данные не удалены. Остальное уже на месте.',
+      reportClose: 'Понятно',
+      lost: 'не перенеслось',
+      partial: 'не полностью',
     },
     vault: {
       title: 'Секреты',
@@ -473,6 +497,19 @@ export const DICTIONARIES: Record<Language, Dictionary> = {
         signOut: 'Could not sign out. Please try again.',
         sync: 'Settings were not saved to your profile. Reload the page.',
       },
+    },
+    migration: {
+      title: 'Moving your data',
+      text: 'LaunchTab has been updated. Your bookmarks, notes and settings are moving to the new version. This happens once.',
+      progress: (done, total) => `Notes ready: ${done} of ${total}`,
+      failedTitle: 'The move was interrupted',
+      failedText:
+        'Check your connection and try again. Your data is safe, the move will continue from where it stopped.',
+      reportTitle: 'Some items could not be moved',
+      reportText: 'Your old data has not been deleted. Everything else is in place.',
+      reportClose: 'Got it',
+      lost: 'not moved',
+      partial: 'partly moved',
     },
     vault: {
       title: 'Secrets',

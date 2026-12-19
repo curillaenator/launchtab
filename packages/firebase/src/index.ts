@@ -2,6 +2,7 @@ export * from './auth';
 export * from './client';
 export * from './content';
 export * from './entities';
+export * from './legacy';
 export * from './links';
 export * from './notes';
 export * from './order';

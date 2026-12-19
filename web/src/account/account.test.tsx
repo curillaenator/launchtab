@@ -1,5 +1,6 @@
 import {
   createProfile,
+  readLegacyProfile,
   signInWithGoogle,
   signOutAndClear,
   updatePreferences,
@@ -28,6 +29,8 @@ vi.mock('@/notes/sync', async (original) => ({
   startNoteSync: () => () => {},
   sendAllNotes,
 }));
+const { migrate } = vi.hoisted(() => ({ migrate: vi.fn() }));
+vi.mock('@/migration/migrate', () => ({ migrate }));
 vi.mock('@/firebase', () => ({ firebaseClient: { auth: {}, db: {} } }));
 
 const anna: User = { uid: 'anna', name: 'Анна', email: 'anna@example.com', photoUrl: null };
@@ -43,6 +46,8 @@ beforeEach(() => {
   usePreferences.setState({ theme: 'classic', mode: 'light', language: 'ru', background: null });
   useAccount.setState({ user: undefined, store: null, error: null });
   vi.mocked(createProfile).mockResolvedValue();
+  vi.mocked(readLegacyProfile).mockResolvedValue(null);
+  migrate.mockReset().mockResolvedValue([]);
   vi.mocked(updatePreferences).mockResolvedValue();
   vi.mocked(watchUser).mockImplementation((_, onUser) => {
     setUser = (user) => act(() => onUser(user));
@@ -116,10 +121,11 @@ test('настройки профиля заменяют настройки бр
   expect(updatePreferences).not.toHaveBeenCalled();
 });
 
-test('новый профиль создаётся один раз из настроек браузера вместе со стартовым набором', () => {
+test('новый профиль создаётся один раз из настроек браузера вместе со стартовым набором', async () => {
   setUser(anna);
   setProfile(null);
   setProfile(null);
+  await waitFor(() => expect(createProfile).toHaveBeenCalled());
   expect(createProfile).toHaveBeenCalledExactlyOnceWith(
     expect.objectContaining({ uid: 'anna' }),
     { theme: 'classic', mode: 'light', language: 'ru', background: null },
@@ -175,4 +181,49 @@ test('после выхода профиль больше не меняется'
   expect(stopProfile).toHaveBeenCalledOnce();
   act(() => usePreferences.getState().setTheme('wine'));
   expect(updatePreferences).not.toHaveBeenCalled();
+});
+
+test('данные старого приложения переносятся: видны ход, результат и отчёт', async () => {
+  const legacy = { settings: {}, groups: [], spaces: [], lastSpaceId: null };
+  vi.mocked(readLegacyProfile).mockResolvedValue(legacy);
+  let finish: (problems: object[]) => void = () => {};
+  migrate.mockImplementation((_store, _legacy, { onProgress }) => {
+    onProgress(2, 5);
+    return new Promise((resolve) => (finish = resolve));
+  });
+  setUser(anna);
+  setProfile(null);
+
+  expect(await screen.findByText('Заметок готово: 2 из 5')).toBeInTheDocument();
+  expect(screen.getByRole('progressbar', { name: 'Переносим ваши данные' })).toHaveAttribute('value', '2');
+  expect(createProfile).not.toHaveBeenCalled();
+
+  setProfile(profile);
+  expect(screen.queryByRole('progressbar')).not.toBeInTheDocument();
+  await act(async () => finish([{ title: 'Список', isLost: false }]));
+  const report = await screen.findByRole('dialog', { name: 'Не всё удалось перенести' });
+  expect(report).toHaveTextContent('Список');
+  await userEvent.click(screen.getByRole('button', { name: 'Понятно' }));
+  await waitFor(() => expect(report).not.toBeInTheDocument());
+});
+
+test('прерванный перенос не открывает пустое приложение и повторяется по кнопке', async () => {
+  vi.mocked(readLegacyProfile).mockRejectedValueOnce(new Error('network'));
+  setUser(anna);
+  setProfile(null);
+  const retry = await screen.findByRole('button', { name: 'Повторить' });
+  expect(screen.getByRole('alert')).toHaveTextContent('Перенос прервался');
+  expect(useAccount.getState().store).toBeNull();
+
+  await userEvent.click(retry);
+  await waitFor(() => expect(createProfile).toHaveBeenCalledOnce());
+});
+
+test('после выхода экран переноса исчезает', async () => {
+  vi.mocked(readLegacyProfile).mockRejectedValueOnce(new Error('network'));
+  setUser(anna);
+  setProfile(null);
+  await screen.findByRole('button', { name: 'Повторить' });
+  setUser(null);
+  expect(screen.queryByText('Перенос прервался')).not.toBeInTheDocument();
 });

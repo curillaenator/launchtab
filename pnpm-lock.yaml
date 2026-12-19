@@ -1007,6 +1007,9 @@ importers:
       jsdom:
         specifier: 31.3.0
         version: 31.3.0
+      lz-string:
+        specifier: 1.5.0
+        version: 1.5.0
       tailwindcss:
         specifier: 4.3.5
         version: 4.3.5

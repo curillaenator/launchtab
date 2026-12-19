@@ -5,6 +5,7 @@ import { NavLink, useNavigate } from 'react-router';
 import { useActionsMenu } from '@/components/useActionsMenu';
 import { DragArea } from '@/drag/DragArea';
 import { DRAG_ITEM_CLASS, useSortableItem } from '@/drag/hooks';
+import { PANEL_CLASS } from '@/backgrounds/panel';
 import { useDictionary } from '@/i18n/useDictionary';
 import { createNote, moveNote } from './actions';
 import { ownNotes, visibleNotes } from './data';
@@ -28,7 +29,7 @@ export default function NoteList({ spaces, current, notes }: NoteListProps) {
   const create = () => createNote(current.id, (id) => navigate(`/notes/${id}`));
 
   return (
-    <nav aria-label={t.list} className='flex min-w-0 flex-col gap-2'>
+    <nav aria-label={t.list} className={`flex min-w-0 flex-col gap-2 ${PANEL_CLASS}`}>
       <SpaceSwitcher spaces={spaces} current={current} notes={ownNotes(notes, current.id)} />
       <Button variant='secondary' className='h-10 justify-start' onClick={create}>
         <PlusIcon aria-hidden />

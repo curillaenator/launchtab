@@ -14,7 +14,7 @@ import { AccountSection } from '@/account/AccountSection';
 import SettingsIcon from '@/assets/icons/settings.svg?react';
 import { LANGUAGE_NAMES } from '@/i18n/dictionary';
 import { useDictionary } from '@/i18n/useDictionary';
-import { LANGUAGES, MODES, usePreferences } from '@/preferences/store';
+import { BACKGROUNDS, LANGUAGES, MODES, usePreferences } from '@/preferences/store';
 import { VaultSection } from '@/vault/VaultSection';
 
 interface ChoiceProps<T extends string> {
@@ -56,7 +56,7 @@ function Choice<T extends string>({ label, options, value, onChange, renderOptio
 export function SettingsSheet() {
   const t = useDictionary();
   const [isOpen, setIsOpen] = useState(false);
-  const { theme, mode, language, setTheme, setMode, setLanguage } = usePreferences();
+  const { theme, mode, language, background, setTheme, setMode, setLanguage, setBackground } = usePreferences();
 
   return (
     <Sheet open={isOpen} onOpenChange={setIsOpen}>
@@ -87,6 +87,13 @@ export function SettingsSheet() {
             value={mode}
             onChange={setMode}
             renderOption={(id) => t.modes[id]}
+          />
+          <Choice
+            label={t.settings.background}
+            options={['none', ...BACKGROUNDS]}
+            value={background ?? 'none'}
+            onChange={(id) => setBackground(id === 'none' ? null : id)}
+            renderOption={(id) => t.backgrounds[id]}
           />
           <Choice
             label={t.settings.language}

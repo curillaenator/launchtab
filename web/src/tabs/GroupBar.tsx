@@ -26,7 +26,7 @@ export function GroupBar({ groups, selected, linkCount }: GroupBarProps) {
 
   return (
     <nav aria-label={t.groups} className='-mx-4 overflow-x-auto px-4 md:-mx-6 md:px-6'>
-      <ul className='flex w-max items-center gap-1 py-1'>
+      <ul className='scene:rounded-xl scene:bg-background scene:px-1 flex w-max items-center gap-1 py-1'>
         {groups.map((group, index) => (
           <GroupTab
             key={group.id}

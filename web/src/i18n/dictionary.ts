@@ -1,6 +1,6 @@
 import type { ThemeId } from '@launchtab/ui/themes';
 import type { AccountError } from '@/account/store';
-import type { Language, Mode } from '@/preferences/store';
+import type { BackgroundId, Language, Mode } from '@/preferences/store';
 import type { PublishProblem } from '@/notes/actions';
 import type { SaveStatus } from '@/notes/sync/state';
 import type { IconMode } from '@/tabs/icons';
@@ -25,7 +25,15 @@ interface Dictionary {
   };
   writeError: string;
   navigation: string;
-  settings: { title: string; description: string; close: string; theme: string; mode: string; language: string };
+  settings: {
+    title: string;
+    description: string;
+    close: string;
+    theme: string;
+    mode: string;
+    language: string;
+    background: string;
+  };
   account: {
     title: string;
     description: string;
@@ -70,6 +78,7 @@ interface Dictionary {
   };
   themes: Record<ThemeId, string>;
   modes: Record<Mode, string>;
+  backgrounds: Record<BackgroundId | 'none', string>;
   starterSet: { groupName: string; spaceName: string };
   tabs: {
     guestTitle: string;
@@ -212,6 +221,7 @@ export const DICTIONARIES: Record<Language, Dictionary> = {
       theme: 'Тема',
       mode: 'Режим',
       language: 'Язык',
+      background: 'Анимированный фон',
     },
     account: {
       title: 'Аккаунт',
@@ -285,6 +295,7 @@ export const DICTIONARIES: Record<Language, Dictionary> = {
       mint: 'Мята',
     },
     modes: { system: 'Как в системе', light: 'Светлый', dark: 'Тёмный' },
+    backgrounds: { none: 'Нет', beach: 'Пляж' },
     starterSet: { groupName: 'Главная', spaceName: 'Личное' },
     tabs: {
       guestTitle: 'Ваша стартовая страница',
@@ -443,6 +454,7 @@ export const DICTIONARIES: Record<Language, Dictionary> = {
       theme: 'Theme',
       mode: 'Mode',
       language: 'Language',
+      background: 'Animated background',
     },
     account: {
       title: 'Account',
@@ -515,6 +527,7 @@ export const DICTIONARIES: Record<Language, Dictionary> = {
       mint: 'Mint',
     },
     modes: { system: 'System', light: 'Light', dark: 'Dark' },
+    backgrounds: { none: 'None', beach: 'Beach' },
     starterSet: { groupName: 'Home', spaceName: 'Personal' },
     tabs: {
       guestTitle: 'Your start page',

@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { createMemoryRouter } from 'react-router';
 import { RouterProvider } from 'react-router/dom';
@@ -13,7 +13,7 @@ let stopSync: () => void;
 
 beforeEach(() => {
   localStorage.clear();
-  usePreferences.setState({ theme: 'classic', mode: 'system', language: 'ru' });
+  usePreferences.setState({ theme: 'classic', mode: 'system', language: 'ru', background: null });
   stopSync = syncPreferences();
 });
 
@@ -54,7 +54,7 @@ test('тема и режим применяются и сохраняются', 
 
   expect(document.documentElement).toHaveAttribute('data-theme', 'mint');
   expect(document.documentElement).toHaveClass('dark');
-  expect(savedPreferences()).toEqual({ theme: 'mint', mode: 'dark', language: 'ru' });
+  expect(savedPreferences()).toEqual({ theme: 'mint', mode: 'dark', language: 'ru', background: null });
 });
 
 test('повторное нажатие не снимает выбор', async () => {
@@ -78,13 +78,38 @@ test('язык меняет надписи и атрибут lang', async () => 
   expect(savedPreferences().language).toBe('en');
 });
 
+test('анимированный фон включается, следует за мышью и выключается', async () => {
+  const user = renderApp();
+  expect(screen.queryByTestId('background')).not.toBeInTheDocument();
+  await user.click(screen.getByRole('button', { name: 'Настройки' }));
+  await user.click(await screen.findByRole('button', { name: 'Пляж' }));
+
+  const background = screen.getByTestId('background');
+  expect(background).toHaveAttribute('aria-hidden', 'true');
+  expect(document.documentElement).toHaveAttribute('data-background', 'beach');
+  expect(savedPreferences().background).toBe('beach');
+
+  const shift = () => Number(background.style.getPropertyValue('--x'));
+  fireEvent.pointerMove(window, { pointerType: 'touch', clientX: window.innerWidth });
+  fireEvent.pointerMove(window, { pointerType: 'mouse', clientX: 0 });
+  await waitFor(() => expect(shift()).toBe(-1), { timeout: 3000 });
+
+  await user.click(screen.getByRole('button', { name: 'Нет' }));
+  expect(screen.queryByTestId('background')).not.toBeInTheDocument();
+  expect(document.documentElement).not.toHaveAttribute('data-background');
+});
+
 test('испорченные сохранённые настройки заменяются исправными', () => {
-  const fallback = { theme: 'classic', mode: 'system', language: 'en' } as const;
+  const fallback = { theme: 'classic', mode: 'system', language: 'en', background: null } as const;
 
   expect(sanitizePreferences({ theme: 'unknown', mode: 'dark', language: 5 }, fallback)).toEqual({
     theme: 'classic',
     mode: 'dark',
     language: 'en',
+    background: null,
   });
+  expect(sanitizePreferences({ background: 'beach' }, fallback).background).toBe('beach');
+  expect(sanitizePreferences({ background: null }, { ...fallback, background: 'beach' }).background).toBeNull();
+  expect(sanitizePreferences({ background: 'space' }, fallback).background).toBeNull();
   expect(sanitizePreferences(null, fallback)).toEqual(fallback);
 });

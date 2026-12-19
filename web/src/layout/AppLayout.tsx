@@ -7,6 +7,7 @@ import { signIn } from '@/account/actions';
 import { useAccount } from '@/account/store';
 import NotesIcon from '@/assets/icons/document.svg?react';
 import TabsIcon from '@/assets/icons/grid.svg?react';
+import { Background } from '@/backgrounds/Background';
 import { queryClient } from '@/data/queryClient';
 import { useDictionary } from '@/i18n/useDictionary';
 import { usePreferences } from '@/preferences/store';
@@ -26,6 +27,7 @@ export function AppLayout() {
 
   return (
     <QueryClientProvider client={queryClient}>
+      <Background />
       <div className='flex min-h-svh flex-col'>
         <header className='sticky top-0 z-20 border-b bg-background'>
           <div className='mx-auto flex h-16 w-full max-w-screen-2xl items-center justify-between gap-4 px-4 md:px-6'>

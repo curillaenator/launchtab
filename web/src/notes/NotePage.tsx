@@ -6,6 +6,7 @@ import { Link, Navigate, useOutletContext, useParams } from 'react-router';
 import { ErrorState } from '@/components/ErrorState';
 import { useActionsMenu } from '@/components/useActionsMenu';
 import { useLastOpened } from '@/data/lastOpened';
+import { PANEL_CLASS } from '@/backgrounds/panel';
 import { useDictionary } from '@/i18n/useDictionary';
 import { selectSpace } from './actions';
 import { visibleNotes } from './data';
@@ -71,7 +72,7 @@ function OwnNote({ note, notes, spaces }: NotesContext & { note: Note }) {
   }, [note.id]);
 
   return (
-    <article className='mx-auto flex max-w-3xl flex-col gap-4'>
+    <article className={`md:scene:p-6 mx-auto flex max-w-3xl flex-col gap-4 ${PANEL_CLASS}`}>
       <div className='flex items-center gap-1'>
         <Link
           to='/notes'

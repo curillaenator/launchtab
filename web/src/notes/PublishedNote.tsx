@@ -4,6 +4,7 @@ import { useEffect } from 'react';
 import { useNavigate } from 'react-router';
 import { EmptyState } from '@/components/EmptyState';
 import { ErrorState } from '@/components/ErrorState';
+import { PANEL_CLASS } from '@/backgrounds/panel';
 import { useDictionary } from '@/i18n/useDictionary';
 import { usePreferences } from '@/preferences/store';
 import { secretVault } from '@/vault/secretVault';
@@ -35,7 +36,7 @@ export default function PublishedNote({ noteId }: { noteId: string }) {
 
   const { title, content, schemaVersion, updatedAt, images: shownImages } = published.data;
   return (
-    <article className='mx-auto flex max-w-3xl flex-col gap-4'>
+    <article className={`md:scene:p-6 mx-auto flex max-w-3xl flex-col gap-4 ${PANEL_CLASS}`}>
       <h1 className='text-3xl font-semibold break-words'>{title || t.untitled}</h1>
       <p className='text-sm text-muted-foreground'>
         {t.publishedOn(new Intl.DateTimeFormat(language, { dateStyle: 'long' }).format(updatedAt))}

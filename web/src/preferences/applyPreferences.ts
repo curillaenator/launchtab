@@ -2,10 +2,12 @@ import { usePreferences, type Preferences } from './store';
 
 const DARK_QUERY = '(prefers-color-scheme: dark)';
 
-function apply({ theme, mode, language }: Preferences) {
+function apply({ theme, mode, language, background }: Preferences) {
   const root = document.documentElement;
   root.dataset.theme = theme;
   root.lang = language;
+  if (background) root.dataset.background = background;
+  else delete root.dataset.background;
   root.classList.toggle('dark', mode === 'dark' || (mode === 'system' && matchMedia(DARK_QUERY).matches));
 }
 

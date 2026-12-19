@@ -2,10 +2,15 @@ import { createProfile, updatePreferences, watchPreferences, type UserStore } fr
 import { DICTIONARIES } from '@/i18n/dictionary';
 import { sanitizePreferences, usePreferences, type Preferences } from '@/preferences/store';
 
-const pick = ({ theme, mode, language }: Preferences): Preferences => ({ theme, mode, language });
+const pick = ({ theme, mode, language, background }: Preferences): Preferences => ({
+  theme,
+  mode,
+  language,
+  background,
+});
 
 const isSame = (a: Preferences, b: Preferences) =>
-  a.theme === b.theme && a.mode === b.mode && a.language === b.language;
+  a.theme === b.theme && a.mode === b.mode && a.language === b.language && a.background === b.background;
 
 const STARTER_LINKS = {
   google: { title: 'Google', url: 'https://www.google.com' },
@@ -44,7 +49,7 @@ export function syncProfile(store: UserStore, { onReady, onError }: Handlers): (
       } else if (!isCreating) {
         isCreating = true;
         const starterSet = { ...DICTIONARIES[current.language].starterSet, links: STARTER_LINKS };
-        createProfile(store, { ...current, background: null }, starterSet).catch(fail);
+        createProfile(store, current, starterSet).catch(fail);
       }
     },
     fail,

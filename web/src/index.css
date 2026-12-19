@@ -1,3 +1,6 @@
 @import '@launchtab/ui/globals.css';
 
 @source '../../packages/editor/src';
+
+/* Включён анимированный фон: тексту нужна подложка */
+@custom-variant scene (:root[data-background] &);

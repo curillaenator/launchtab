@@ -31,7 +31,7 @@ vi.mock('@/notes/sync', async (original) => ({
 vi.mock('@/firebase', () => ({ firebaseClient: { auth: {}, db: {} } }));
 
 const anna: User = { uid: 'anna', name: 'Анна', email: 'anna@example.com', photoUrl: null };
-const profile = { theme: 'mint', mode: 'dark', language: 'ru' } as Profile;
+const profile = { theme: 'mint', mode: 'dark', language: 'ru', background: 'beach' } as Profile;
 
 let stop: () => void;
 let setUser: (user: User | null) => void;
@@ -40,7 +40,7 @@ const stopProfile = vi.fn();
 
 beforeEach(() => {
   vi.clearAllMocks();
-  usePreferences.setState({ theme: 'classic', mode: 'light', language: 'ru' });
+  usePreferences.setState({ theme: 'classic', mode: 'light', language: 'ru', background: null });
   useAccount.setState({ user: undefined, store: null, error: null });
   vi.mocked(createProfile).mockResolvedValue();
   vi.mocked(updatePreferences).mockResolvedValue();
@@ -112,7 +112,7 @@ test('выход с неотправленными правками предуп
 test('настройки профиля заменяют настройки браузера и не пишутся обратно', () => {
   setUser(anna);
   setProfile(profile);
-  expect(usePreferences.getState()).toMatchObject({ theme: 'mint', mode: 'dark' });
+  expect(usePreferences.getState()).toMatchObject({ theme: 'mint', mode: 'dark', background: 'beach' });
   expect(updatePreferences).not.toHaveBeenCalled();
 });
 
@@ -156,6 +156,7 @@ test('изменение в браузере пишется в профиль т
   expect(updatePreferences).toHaveBeenCalledExactlyOnceWith(expect.anything(), {
     theme: 'sunset',
     mode: 'dark',
+    background: 'beach',
     language: 'ru',
   });
 });

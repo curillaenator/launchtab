@@ -45,8 +45,23 @@ case "${1:-}" in
     if is_running; then print_status; else echo "Запрет сна выключен"; exit 1; fi
     ;;
   stop)
-    if is_running; then kill "$PID" && echo "Запрет сна снят"; else echo "Запрет сна уже выключен"; fi
+    if ! is_running; then
+      rm -f "$STATE"
+      echo "Запрет сна уже выключен"
+      exit 0
+    fi
+    kill "$PID"
+    for _ in 1 2 3 4 5 6 7 8 9 10; do
+      is_running || break
+      sleep 0.5
+    done
+    # Файл состояния остаётся: по нему можно повторить stop
+    if is_running; then
+      echo "caffeinate не остановился (PID $PID), Mac не уснёт до $(date -r "$DEADLINE" '+%H:%M')" >&2
+      exit 1
+    fi
     rm -f "$STATE"
+    echo "Запрет сна снят, процесс $PID завершён"
     ;;
   *)
     echo "Использование: keep-awake.sh start <2|4|6> | status | stop" >&2

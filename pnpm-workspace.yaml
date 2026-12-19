@@ -13,3 +13,9 @@ allowBuilds:
   '@parcel/watcher': false
   '@react-spring/core': false
   protobufjs: false
+
+# Пакет не объявил типы React, и TypeScript находил старые из legacy
+packageExtensions:
+  '@dnd-kit/react':
+    peerDependencies:
+      '@types/react': '*'

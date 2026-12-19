@@ -10,8 +10,10 @@ import { ArrowLeftIcon, ArrowRightIcon, ExternalLinkIcon, FolderInputIcon, Penci
 import { Link as RouterLink } from 'react-router';
 import { ActionsMenu } from '@/components/ActionsMenu';
 import { useActionsMenu } from '@/components/useActionsMenu';
+import { DRAG_ITEM_CLASS, useSortableItem } from '@/drag/hooks';
 import { useDictionary } from '@/i18n/useDictionary';
 import { deleteLink, moveLink, shiftLink } from './actions';
+import { LINK_LIST } from './constants';
 import { isInternal } from './address';
 import { LinkIcon } from './LinkIcon';
 
@@ -40,6 +42,7 @@ interface LinkCardProps {
 export function LinkCard({ link, index, count, groupId, groups, onEdit }: LinkCardProps) {
   const t = useDictionary().tabs;
   const menu = useActionsMenu();
+  const { ref, isDragging } = useSortableItem(LINK_LIST, link.id, index);
   const otherGroups = groups.filter((group) => group.id !== groupId);
   const linkProps = {
     title: link.title,
@@ -48,7 +51,12 @@ export function LinkCard({ link, index, count, groupId, groups, onEdit }: LinkCa
   };
 
   return (
-    <li className='group/card relative' onContextMenu={menu.onContextMenu}>
+    <li
+      ref={ref}
+      data-dragging={isDragging || undefined}
+      className={`group/card relative rounded-xl ${DRAG_ITEM_CLASS}`}
+      onContextMenu={menu.onContextMenu}
+    >
       {isInternal(link.url) ? (
         <RouterLink to={link.url} {...linkProps}>
           <CardFace link={link} />

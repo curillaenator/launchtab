@@ -7,8 +7,10 @@ import { ActionsMenu } from '@/components/ActionsMenu';
 import { useActionsMenu } from '@/components/useActionsMenu';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
 import { NameDialog } from '@/components/NameDialog';
+import { DRAG_ITEM_CLASS, useDropInto, useSortableItem } from '@/drag/hooks';
 import { useDictionary } from '@/i18n/useDictionary';
 import { createGroup, deleteGroup, moveGroup, renameGroup, selectGroup } from './actions';
+import { GROUP_LIST, LINK_LIST } from './constants';
 
 export const MAX_GROUP_NAME = 40;
 
@@ -78,6 +80,8 @@ function GroupTab({ group, index, count, linkCount }: GroupTabProps) {
   const menu = useActionsMenu();
   const [dialog, setDialog] = useState<'rename' | 'delete' | null>(null);
   const item = useRef<HTMLLIElement>(null);
+  const { ref: sortRef, isDragging } = useSortableItem(GROUP_LIST, group.id, index);
+  const { ref: dropRef, isDropTarget } = useDropInto(LINK_LIST, group.id);
   const isSelected = linkCount !== null;
 
   useEffect(() => {
@@ -86,8 +90,14 @@ function GroupTab({ group, index, count, linkCount }: GroupTabProps) {
 
   return (
     <li
-      ref={item}
-      className='flex scroll-mx-4 items-center rounded-lg has-aria-[current=true]:bg-secondary has-aria-[current=true]:text-secondary-foreground'
+      ref={(element) => {
+        item.current = element;
+        sortRef(element);
+        dropRef(element);
+      }}
+      data-dragging={isDragging || undefined}
+      data-drop-target={(isDropTarget && !isSelected) || undefined}
+      className={`flex scroll-mx-4 items-center rounded-lg has-aria-[current=true]:bg-secondary has-aria-[current=true]:text-secondary-foreground data-dragging:bg-secondary data-drop-target:bg-primary data-drop-target:text-primary-foreground ${DRAG_ITEM_CLASS}`}
       onContextMenu={isSelected ? menu.onContextMenu : undefined}
     >
       <Button

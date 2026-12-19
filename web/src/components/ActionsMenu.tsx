@@ -17,7 +17,9 @@ export function ActionsMenu({ label, menu, className = '', children }: ActionsMe
   return (
     <DropdownMenu open={isOpen} onOpenChange={setIsOpen}>
       <DropdownMenuTrigger
-        render={<Button variant='ghost' size='icon' className={`size-10 ${className}`} aria-label={label} />}
+        render={
+          <Button variant='ghost' size='icon' className={`size-10 ${className}`} data-no-drag aria-label={label} />
+        }
       >
         <EllipsisIcon aria-hidden />
       </DropdownMenuTrigger>

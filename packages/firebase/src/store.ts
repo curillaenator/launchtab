@@ -33,6 +33,9 @@ export function paths({ db, uid }: UserStore) {
   };
 }
 
+/** ID создаётся в браузере до записи, поэтому новый документ можно показать, не дожидаясь сервера. */
+export const newId = ({ db }: UserStore) => doc(collection(db, 'ids')).id;
+
 export const publishedNoteRef = (db: Firestore, noteId: string) => doc(db, 'publishedNotes', noteId);
 export const publishedImagesRef = (db: Firestore, noteId: string) => collection(db, 'publishedNotes', noteId, 'images');
 
@@ -63,15 +66,18 @@ export function watchList<T>(query: Query, onData: (items: T[]) => void, onError
 const BATCH_SIZE = 450;
 
 /**
- * Удаляет документы пакетами по порядку. Родителя нужно передавать последним:
- * если удаление прервётся, он останется виден и его можно будет удалить снова.
+ * Удаляет документы пакетами. Родителя нужно передавать последним: если удаление
+ * прервётся, он останется виден и его можно будет удалить снова.
+ * Пакеты не ждут друг друга: Firestore отправляет их по порядку, а без сети ожидание не закончилось бы.
  */
 export async function deleteAll(db: Firestore, refs: DocumentReference[]) {
+  const commits: Promise<void>[] = [];
   for (let start = 0; start < refs.length; start += BATCH_SIZE) {
     const batch = writeBatch(db);
     refs.slice(start, start + BATCH_SIZE).forEach((ref) => batch.delete(ref));
-    await batch.commit();
+    commits.push(batch.commit());
   }
+  await Promise.all(commits);
 }
 
 /** Документ Firestore вмещает 1 МиБ, часть уходит на остальные поля. */

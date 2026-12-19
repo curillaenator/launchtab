@@ -1,5 +1,5 @@
 import {
-  createPreferences,
+  createProfile,
   signInWithGoogle,
   signOutAndClear,
   updatePreferences,
@@ -33,8 +33,8 @@ const stopProfile = vi.fn();
 beforeEach(() => {
   vi.clearAllMocks();
   usePreferences.setState({ theme: 'classic', mode: 'light', language: 'ru' });
-  useAccount.setState({ user: undefined, error: null });
-  vi.mocked(createPreferences).mockResolvedValue();
+  useAccount.setState({ user: undefined, store: null, error: null });
+  vi.mocked(createProfile).mockResolvedValue();
   vi.mocked(updatePreferences).mockResolvedValue();
   vi.mocked(watchUser).mockImplementation((_, onUser) => {
     setUser = (user) => act(() => onUser(user));
@@ -94,17 +94,34 @@ test('настройки профиля заменяют настройки бр
   expect(updatePreferences).not.toHaveBeenCalled();
 });
 
-test('новый профиль создаётся из настроек браузера один раз', () => {
+test('новый профиль создаётся один раз из настроек браузера вместе со стартовым набором', () => {
   setUser(anna);
   setProfile(null);
   setProfile(null);
-  expect(createPreferences).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ uid: 'anna' }), {
-    theme: 'classic',
-    mode: 'light',
-    language: 'ru',
-    background: null,
-    lastSpaceId: null,
-  });
+  expect(createProfile).toHaveBeenCalledExactlyOnceWith(
+    expect.objectContaining({ uid: 'anna' }),
+    { theme: 'classic', mode: 'light', language: 'ru', background: null },
+    expect.objectContaining({ groupName: 'Главная', spaceName: 'Личное' }),
+  );
+});
+
+test('данные пользователя доступны после загрузки профиля и закрываются при выходе', () => {
+  const isReady = () => useAccount.getState().store !== null;
+  setUser(anna);
+  setProfile(null);
+  expect(isReady()).toBe(false);
+  setProfile(profile);
+  expect(isReady()).toBe(true);
+  setUser(null);
+  expect(isReady()).toBe(false);
+});
+
+test('если профиль не создался, приложение сообщает об этом и не ждёт бесконечно', async () => {
+  vi.mocked(createProfile).mockRejectedValueOnce(new Error('network'));
+  setUser(anna);
+  setProfile(null);
+  expect(await screen.findByRole('alert')).toHaveTextContent('Настройки не сохранились');
+  expect(useAccount.getState().store).not.toBeNull();
 });
 
 test('изменение в браузере пишется в профиль только после его загрузки', () => {

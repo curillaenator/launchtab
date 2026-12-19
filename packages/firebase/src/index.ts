@@ -7,5 +7,5 @@ export * from './notes';
 export * from './order';
 export * from './preferences';
 export * from './publishing';
-export { ContentTooLargeError, MAX_BINARY_SIZE, type UserStore } from './store';
+export { ContentTooLargeError, MAX_BINARY_SIZE, newId, type UserStore } from './store';
 export * from './vault';

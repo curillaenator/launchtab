@@ -49,6 +49,7 @@ interface Dictionary {
   secretBlock: SecretBlockLabels;
   themes: Record<ThemeId, string>;
   modes: Record<Mode, string>;
+  starterSet: { groupName: string; spaceName: string };
   tabs: { empty: string };
   notes: { empty: string };
   notFound: { title: string; home: string };
@@ -146,6 +147,7 @@ export const DICTIONARIES: Record<Language, Dictionary> = {
       mint: 'Мята',
     },
     modes: { system: 'Как в системе', light: 'Светлый', dark: 'Тёмный' },
+    starterSet: { groupName: 'Главная', spaceName: 'Личное' },
     tabs: { empty: 'Здесь появятся группы сохранённых ссылок.' },
     notes: { empty: 'Здесь появятся спейсы и заметки.' },
     notFound: { title: 'Страница не найдена', home: 'На главную' },
@@ -237,6 +239,7 @@ export const DICTIONARIES: Record<Language, Dictionary> = {
       mint: 'Mint',
     },
     modes: { system: 'System', light: 'Light', dark: 'Dark' },
+    starterSet: { groupName: 'Home', spaceName: 'Personal' },
     tabs: { empty: 'Your link groups will appear here.' },
     notes: { empty: 'Your spaces and notes will appear here.' },
     notFound: { title: 'Page not found', home: 'Go home' },

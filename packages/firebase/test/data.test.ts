@@ -7,9 +7,10 @@ import {
   createLinkGroup,
   createNote,
   createNoteImage,
-  createPreferences,
+  createProfile,
   createSpace,
   createVault,
+  deleteLink,
   deleteLinkGroup,
   deleteNote,
   deleteSpace,
@@ -18,12 +19,14 @@ import {
   getPublishedImage,
   getPublishedNote,
   MAX_BINARY_SIZE,
-  moveNote,
+  newId,
   orderAt,
   publishNote,
+  restoreLink,
   saveNoteBody,
   unpublishNote,
   updateLink,
+  updateNote,
   updatePreferences,
   updateVaultKeys,
   VaultExistsError,
@@ -31,6 +34,7 @@ import {
   watchLinks,
   watchNotes,
   watchPreferences,
+  watchSpaces,
   watchVault,
   type ContentNode,
   type Note,
@@ -65,8 +69,15 @@ const text = (value: string): ContentNode => ({
   content: [{ type: 'paragraph', content: [{ type: 'text', text: value }] }],
 });
 
-const addNote = (store: UserStore, spaceId: string, title: string, parentId: string | null = null) =>
-  createNote(store, { spaceId, parentId, title, order: 'a0' }, text(title), 1);
+/** Создаёт документ и возвращает его ID. */
+async function add<T>(create: (store: UserStore, id: string, values: T) => Promise<void>, store: UserStore, values: T) {
+  const id = newId(store);
+  await create(store, id, values);
+  return id;
+}
+
+const addNote = (store: UserStore, spaceId: string, title: string) =>
+  add((_, id, values) => createNote(store, id, values, text(title), 1), store, { spaceId, title, order: 'a0' });
 
 const noteMap = async (store: UserStore) =>
   new Map((await first<Note[]>(watchNotes, store)).map((note) => [note.title, note]));
@@ -76,10 +87,10 @@ const image = { mimeType: 'image/webp', data: new Uint8Array([1, 2, 3]), width: 
 describe('ссылки', () => {
   test('перенос между группами меняет только группу и порядок', async () => {
     const store = user('anna');
-    const from = await createLinkGroup(store, { name: 'Откуда', order: 'a0' });
-    const to = await createLinkGroup(store, { name: 'Куда', order: 'a1' });
+    const from = await add(createLinkGroup, store, { name: 'Откуда', order: 'a0' });
+    const to = await add(createLinkGroup, store, { name: 'Куда', order: 'a1' });
     const values = { title: 'Почта', url: 'https://example.com', iconUrl: null };
-    const linkId = await createLink(store, { ...values, groupId: from, order: 'a0' });
+    const linkId = await add(createLink, store, { ...values, groupId: from, order: 'a0' });
 
     await updateLink(store, linkId, { groupId: to, order: 'a5' });
 
@@ -94,7 +105,7 @@ describe('ссылки', () => {
     const groups: { id: string; order: string }[] = [];
     for (const index of [0, 0, 1, 3, 2]) {
       const order = orderAt(groups, index);
-      groups.splice(index, 0, { id: await createLinkGroup(store, { name: 'Группа', order }), order });
+      groups.splice(index, 0, { id: await add(createLinkGroup, store, { name: 'Группа', order }), order });
     }
 
     const stored = await first(watchLinkGroups, store);
@@ -105,16 +116,32 @@ describe('ссылки', () => {
   test('удаление группы удаляет её ссылки и не трогает чужие', async () => {
     const store = user('anna');
     const link = { title: 'Почта', url: 'https://example.com', iconUrl: null, order: 'a0' };
-    const deleted = await createLinkGroup(store, { name: 'Удалить', order: 'a0' });
-    const kept = await createLinkGroup(store, { name: 'Оставить', order: 'a1' });
-    await createLink(store, { ...link, groupId: deleted });
-    await createLink(store, { ...link, groupId: deleted });
-    await createLink(store, { ...link, groupId: kept });
+    const deleted = await add(createLinkGroup, store, { name: 'Удалить', order: 'a0' });
+    const kept = await add(createLinkGroup, store, { name: 'Оставить', order: 'a1' });
+    const deletedLinks = [
+      await add(createLink, store, { ...link, groupId: deleted }),
+      await add(createLink, store, { ...link, groupId: deleted }),
+    ];
+    await add(createLink, store, { ...link, groupId: kept });
 
-    await deleteLinkGroup(store, deleted);
+    await deleteLinkGroup(store, deleted, deletedLinks);
 
     expect((await first(watchLinkGroups, store)).map((group) => group.id)).toEqual([kept]);
     expect((await first(watchLinks, store)).map((item) => item.groupId)).toEqual([kept]);
+  });
+
+  test('отмена удаления возвращает ссылку с прежними ID, местом и временем создания', async () => {
+    const store = user('anna');
+    const values = { title: 'Почта', url: 'https://example.com', iconUrl: null, groupId: 'g1', order: 'a3' };
+    const linkId = await add(createLink, store, values);
+    const [link] = await first(watchLinks, store);
+
+    await deleteLink(store, linkId);
+    expect(await first(watchLinks, store)).toEqual([]);
+    await restoreLink(store, link!);
+
+    const [restored] = await first(watchLinks, store);
+    expect(restored).toEqual({ ...link, updatedAt: expect.any(Date) });
   });
 });
 
@@ -128,53 +155,36 @@ describe('заметки', () => {
     expect(await getNoteBody(store, noteId)).toMatchObject({ content: text('Новый текст 🙂'), schemaVersion: 2 });
   });
 
-  test('перенос в другой спейс забирает вложенные заметки', async () => {
+  test('перенос в другой спейс меняет только спейс и порядок', async () => {
     const store = user('anna');
-    const parent = await addNote(store, 's1', 'Родитель');
-    const child = await addNote(store, 's1', 'Ребёнок', parent);
-    await addNote(store, 's1', 'Внук', child);
-    await addNote(store, 's1', 'Сосед');
-    const body = await getNoteBody(store, parent);
+    const moved = await addNote(store, 's1', 'Переехала');
+    await addNote(store, 's1', 'Осталась');
+    const body = await getNoteBody(store, moved);
 
-    await moveNote(store, parent, { spaceId: 's2', parentId: null, order: 'a7' });
+    await updateNote(store, moved, { spaceId: 's2', order: 'a7' });
 
     const notes = await noteMap(store);
-    expect(notes.get('Родитель')).toMatchObject({ id: parent, spaceId: 's2', order: 'a7' });
-    expect(notes.get('Ребёнок')).toMatchObject({ spaceId: 's2', parentId: parent });
-    expect(notes.get('Внук')).toMatchObject({ spaceId: 's2', parentId: child });
-    expect(notes.get('Сосед')).toMatchObject({ spaceId: 's1' });
-    expect(await getNoteBody(store, parent)).toEqual(body);
+    expect(notes.get('Переехала')).toMatchObject({ id: moved, spaceId: 's2', parentId: null, order: 'a7' });
+    expect(notes.get('Осталась')).toMatchObject({ spaceId: 's1', order: 'a0' });
+    expect(await getNoteBody(store, moved)).toEqual(body);
   });
 
-  test('заметку нельзя вложить в саму себя и в свою вложенную', async () => {
+  test('при удалении удаляются содержимое и картинки, соседние заметки остаются', async () => {
     const store = user('anna');
-    const parent = await addNote(store, 's1', 'Родитель');
-    const child = await addNote(store, 's1', 'Ребёнок', parent);
+    const deleted = await addNote(store, 's1', 'Удалить');
+    await addNote(store, 's1', 'Оставить');
+    const imageId = await add(createNoteImage, store, { ...image, noteId: deleted });
 
-    for (const parentId of [parent, child]) {
-      await expect(moveNote(store, parent, { spaceId: 's1', parentId, order: 'a0' })).rejects.toThrow('в саму себя');
-    }
-  });
+    await deleteNote(store, deleted);
 
-  test('при удалении вложенные поднимаются на уровень выше, картинки удаляются', async () => {
-    const store = user('anna');
-    const parent = await addNote(store, 's1', 'Родитель');
-    const middle = await addNote(store, 's1', 'Средняя', parent);
-    await addNote(store, 's1', 'Внук', middle);
-    const imageId = await createNoteImage(store, { ...image, noteId: middle });
-
-    await deleteNote(store, middle);
-
-    const notes = await noteMap(store);
-    expect([...notes.keys()].toSorted()).toEqual(['Внук', 'Родитель']);
-    expect(notes.get('Внук')).toMatchObject({ parentId: parent });
-    expect(await getNoteBody(store, middle)).toBeNull();
+    expect([...(await noteMap(store)).keys()]).toEqual(['Оставить']);
+    expect(await getNoteBody(store, deleted)).toBeNull();
     expect(await getNoteImage(store, imageId)).toBeNull();
   });
 
   test('удаление спейса удаляет его заметки и их публикации', async () => {
     const store = user('anna');
-    const spaceId = await createSpace(store, { name: 'Спейс', order: 'a0' });
+    const spaceId = await add(createSpace, store, { name: 'Спейс', order: 'a0' });
     const noteId = await addNote(store, spaceId, 'Внутри');
     await addNote(store, 'другой', 'Снаружи');
     await publishNote(store, noteId);
@@ -189,13 +199,13 @@ describe('заметки', () => {
   test('картинка читается теми же байтами, слишком большая отклоняется', async () => {
     const store = user('anna');
     const data = crypto.getRandomValues(new Uint8Array(60_000));
-    const imageId = await createNoteImage(store, { ...image, data, noteId: 'n1' });
+    const imageId = await add(createNoteImage, store, { ...image, data, noteId: 'n1' });
     expect((await getNoteImage(store, imageId))?.data).toEqual(data);
 
     const largest = { ...image, data: new Uint8Array(MAX_BINARY_SIZE), noteId: 'n1' };
-    await expect(createNoteImage(store, largest)).resolves.toBeTruthy();
+    await expect(add(createNoteImage, store, largest)).resolves.toBeTruthy();
     const tooLarge = { ...image, data: new Uint8Array(MAX_BINARY_SIZE + 1), noteId: 'n1' };
-    await expect(createNoteImage(store, tooLarge)).rejects.toThrow(ContentTooLargeError);
+    await expect(add(createNoteImage, store, tooLarge)).rejects.toThrow(ContentTooLargeError);
   });
 });
 
@@ -203,8 +213,8 @@ describe('публикация', () => {
   async function setup() {
     const store = user('anna');
     const noteId = await addNote(store, 's1', 'Справка');
-    const used = await createNoteImage(store, { ...image, noteId });
-    const unused = await createNoteImage(store, { ...image, noteId });
+    const used = await add(createNoteImage, store, { ...image, noteId });
+    const unused = await add(createNoteImage, store, { ...image, noteId });
     const secret = { type: 'secretBlock', attrs: { title: 'Почта', ciphertext: 'шифр' } };
     const content = (...imageIds: string[]) => ({
       type: 'doc',
@@ -257,14 +267,56 @@ describe('публикация', () => {
   });
 });
 
-describe('настройки', () => {
-  test('сначала null, затем сохранённые значения', async () => {
+describe('первый вход', () => {
+  const values = { theme: 'mint', mode: 'dark', language: 'ru', background: null };
+  const starterSet = {
+    groupName: 'Главная',
+    links: {
+      google: { title: 'Google', url: 'https://www.google.com' },
+      gmail: { title: 'Gmail', url: 'https://mail.google.com' },
+    },
+    spaceName: 'Личное',
+  };
+
+  test('сначала настроек нет, затем они появляются вместе со стартовым набором', async () => {
     const store = user('anna');
     expect(await first(watchPreferences, store)).toBeNull();
 
-    const values = { theme: 'mint', mode: 'dark', language: 'ru', background: null, lastSpaceId: null };
-    await createPreferences(store, values);
+    await createProfile(store, values, starterSet);
+
+    const [group] = await first(watchLinkGroups, store);
+    const [space] = await first(watchSpaces, store);
+    expect(await first(watchPreferences, store)).toMatchObject({ ...values, lastSpaceId: space!.id });
+    expect(group).toMatchObject({ name: 'Главная' });
+    expect(space).toMatchObject({ name: 'Личное' });
+    expect(await first(watchLinks, store)).toMatchObject([
+      { id: 'google', groupId: group!.id, title: 'Google', iconUrl: null },
+      { id: 'gmail', groupId: group!.id, title: 'Gmail', iconUrl: null },
+    ]);
+  });
+
+  test('одновременный вход с двух устройств создаёт один набор и не завершается ошибкой', async () => {
+    const [phone, laptop] = [user('anna'), user('anna')];
+    await Promise.all([
+      createProfile(phone, values, starterSet),
+      createProfile(laptop, { ...values, theme: 'wine' }, { ...starterSet, groupName: 'Home' }),
+    ]);
+
+    expect(await first(watchLinkGroups, phone)).toHaveLength(1);
+    expect(await first(watchLinks, phone)).toHaveLength(2);
+    expect(await first(watchSpaces, phone)).toHaveLength(1);
+  });
+
+  test('удалённый набор не возвращается, настройки остаются', async () => {
+    const store = user('anna');
+    await createProfile(store, values, starterSet);
     await updatePreferences(store, { theme: 'wine' });
+    await deleteLinkGroup(store, 'home', ['google', 'gmail']);
+
+    await createProfile(store, values, starterSet);
+
+    expect(await first(watchLinkGroups, store)).toEqual([]);
+    expect(await first(watchLinks, store)).toEqual([]);
     expect(await first<Preferences | null>(watchPreferences, store)).toMatchObject({ ...values, theme: 'wine' });
   });
 });
@@ -302,7 +354,7 @@ test('новые операции не меняют старые коллекц�
     for (const path of legacy) await setDoc(doc(db, path), value);
   });
 
-  const spaceId = await createSpace(store, { name: 'Спейс', order: 'a0' });
+  const spaceId = await add(createSpace, store, { name: 'Спейс', order: 'a0' });
   const noteId = await addNote(store, spaceId, 'Заметка');
   await publishNote(store, noteId);
   await deleteSpace(store, spaceId);

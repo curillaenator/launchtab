@@ -33,3 +33,6 @@ yarn-error.log*
 .codegpt
 firebase-debug.log*
 firestore-debug.log*
+
+# состояние запрета сна автосессии
+.claude/.keep-awake

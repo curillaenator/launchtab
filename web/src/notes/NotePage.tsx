@@ -72,7 +72,7 @@ function OwnNote({ note, notes, spaces }: NotesContext & { note: Note }) {
   }, [note.id]);
 
   return (
-    <article className={`md:scene:p-6 mx-auto flex max-w-3xl flex-col gap-4 ${PANEL_CLASS}`}>
+    <article className={`md:scene:p-6 flex flex-col gap-4 ${PANEL_CLASS}`}>
       <div className='flex items-center gap-1'>
         <Link
           to='/notes'

@@ -36,7 +36,7 @@ export default function PublishedNote({ noteId }: { noteId: string }) {
 
   const { title, content, schemaVersion, updatedAt, images: shownImages } = published.data;
   return (
-    <article className={`md:scene:p-6 mx-auto flex max-w-3xl flex-col gap-4 ${PANEL_CLASS}`}>
+    <article className={`md:scene:p-6 flex flex-col gap-4 ${PANEL_CLASS}`}>
       <h1 className='text-3xl font-semibold break-words'>{title || t.untitled}</h1>
       <p className='text-sm text-muted-foreground'>
         {t.publishedOn(new Intl.DateTimeFormat(language, { dateStyle: 'long' }).format(updatedAt))}

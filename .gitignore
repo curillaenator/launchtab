@@ -36,3 +36,6 @@ firestore-debug.log*
 
 # состояние запрета сна автосессии
 .claude/.keep-awake
+
+# снимки playwright MCP
+.playwright-mcp/

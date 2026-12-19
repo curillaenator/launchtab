@@ -1,0 +1,12 @@
+packages:
+  - legacy
+  - legacy/kit/*
+
+# Иначе peer-зависимости старых пакетов притягивают React Native
+autoInstallPeers: false
+
+# Скрипты установки этих пакетов проекту не нужны
+allowBuilds:
+  '@parcel/watcher': false
+  '@react-spring/core': false
+  protobufjs: false

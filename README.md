@@ -1,38 +1,16 @@
-# LaunchApp 2.0
+# LaunchTab
 
-[Watch deployed app / Посмотреть развёрнутое приложение](https://launchtab-81b06.web.app/?auth=demo)
+Личная стартовая страница браузера: группы сохранённых ссылок и заметки с rich-text редактором.
 
-## Description / Описание
+Приложение переписывается с нуля, план: [docs/roadmap.md](docs/roadmap.md). Пока [опубликована](https://launchtab-81b06.web.app/) старая версия, её код лежит в [legacy/](legacy/README.md).
 
-LaunchApp is customizible starting/new tab browser's pages allowing manage user's go-to websites and sharable wiki-like notes with built-in richtext editor
+## Запуск
 
-Прилоежние LaunchApp предоставляет настраиваемую стартовую страницу вкладок браузера для управления посещаемыми пользователем веб-сайтами, а так же сервис хранения и публикации личных заметок (Notion-like документы)
-
-[About LaunchApp + Docs](https://launchtab-81b06.web.app/notes/jtG8WhhR5KHtpBxqtUs5)
-
-## Stack
+Нужны Node.js 22.22 или новее и pnpm.
 
 ```bash
-React/Typescript/Effector/@tanstack-react-query
-Firebase
-Styled-components
-Webpack
+pnpm install
+pnpm legacy:dev
 ```
 
-## Screenshots
-
-<div align="center">
-  <h3>Screenshots</h3> 
-  <img src="/screens/image1.jpg">
-  <h3>Manage user's go-to websites</h3>
-  <img src="/screens/image2.jpg">
-  <h3>Sharable richtext notes</h3>
-  <img src="/screens/image3.jpg">
-  <h3>Customization</h3>
-  <img src="/screens/image4.jpg">
-</div>
-
-## Local start:
-
-- yarn
-- yarn start
+Старому приложению нужен файл `legacy/.env` с настройками Firebase.

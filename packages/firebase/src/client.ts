@@ -16,7 +16,12 @@ export interface FirebaseClient {
 const EMULATOR_HOST = '127.0.0.1';
 
 /** Проект demo-* не существует, поэтому запрос мимо эмулятора не попадёт в рабочую базу. */
-const EMULATOR_OPTIONS: FirebaseOptions = { projectId: 'demo-launchtab', apiKey: 'demo' };
+const EMULATOR_OPTIONS: FirebaseOptions = {
+  projectId: 'demo-launchtab',
+  apiKey: 'demo',
+  // Без него SDK не открывает окно входа
+  authDomain: 'demo-launchtab.firebaseapp.com',
+};
 
 /** Без настроек подключается к эмулятору. */
 export function createFirebaseClient(options?: FirebaseOptions): FirebaseClient {

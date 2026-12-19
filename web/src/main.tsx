@@ -7,6 +7,8 @@ import { routes } from '@/routes';
 import '@/index.css';
 
 syncPreferences();
+// Firebase больше остального приложения, поэтому страница его не ждёт
+void import('@/account/session').then((session) => session.startAccount());
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

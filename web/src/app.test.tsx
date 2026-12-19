@@ -2,10 +2,12 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { createMemoryRouter } from 'react-router';
 import { RouterProvider } from 'react-router/dom';
-import { afterEach, beforeEach, expect, test } from 'vitest';
+import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { syncPreferences } from '@/preferences/applyPreferences';
 import { PREFERENCES_KEY, sanitizePreferences, usePreferences } from '@/preferences/store';
 import { routes } from '@/routes';
+
+vi.mock('@/firebase', () => ({ firebaseClient: {} }));
 
 let stopSync: () => void;
 

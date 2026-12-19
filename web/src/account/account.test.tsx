@@ -1,0 +1,136 @@
+import {
+  createPreferences,
+  signInWithGoogle,
+  signOutAndClear,
+  updatePreferences,
+  watchPreferences,
+  watchUser,
+  type Preferences as Profile,
+  type User,
+} from '@launchtab/firebase';
+import { act, render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { createMemoryRouter } from 'react-router';
+import { RouterProvider } from 'react-router/dom';
+import { afterEach, beforeEach, expect, test, vi } from 'vitest';
+import { usePreferences } from '@/preferences/store';
+import { routes } from '@/routes';
+import { startAccount } from './session';
+import { useAccount } from './store';
+
+vi.mock('@launchtab/firebase');
+vi.mock('@/firebase', () => ({ firebaseClient: { auth: {}, db: {} } }));
+
+const anna: User = { uid: 'anna', name: 'Анна', email: 'anna@example.com', photoUrl: null };
+const profile = { theme: 'mint', mode: 'dark', language: 'ru' } as Profile;
+
+let stop: () => void;
+let setUser: (user: User | null) => void;
+let setProfile: (profile: Profile | null) => void;
+const stopProfile = vi.fn();
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  usePreferences.setState({ theme: 'classic', mode: 'light', language: 'ru' });
+  useAccount.setState({ user: undefined, error: null });
+  vi.mocked(createPreferences).mockResolvedValue();
+  vi.mocked(updatePreferences).mockResolvedValue();
+  vi.mocked(watchUser).mockImplementation((_, onUser) => {
+    setUser = (user) => act(() => onUser(user));
+    return vi.fn();
+  });
+  vi.mocked(watchPreferences).mockImplementation((_, onData) => {
+    setProfile = (value) => act(() => onData(value));
+    return stopProfile;
+  });
+  render(<RouterProvider router={createMemoryRouter(routes)} />);
+  stop = startAccount();
+});
+
+afterEach(() => stop());
+
+test('кнопка входа видна только гостю и не мигает при загрузке', () => {
+  const button = () => screen.queryByRole('button', { name: 'Войти' });
+  expect(button()).not.toBeInTheDocument();
+  setUser(null);
+  expect(button()).toBeInTheDocument();
+  setUser(anna);
+  expect(button()).not.toBeInTheDocument();
+});
+
+test('неудачный вход показывает сообщение, отменённый нет', async () => {
+  const user = userEvent.setup();
+  setUser(null);
+  vi.mocked(signInWithGoogle).mockResolvedValueOnce(false);
+  await user.click(screen.getByRole('button', { name: 'Войти' }));
+  expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+
+  vi.mocked(signInWithGoogle).mockRejectedValueOnce(new Error('network'));
+  await user.click(screen.getByRole('button', { name: 'Войти' }));
+  expect(await screen.findByRole('alert')).toHaveTextContent('Не удалось войти');
+
+  await user.click(screen.getByRole('button', { name: 'Скрыть' }));
+  expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+});
+
+test('в настройках видна почта и есть выход', async () => {
+  const user = userEvent.setup();
+  setUser(anna);
+  await user.click(screen.getByRole('button', { name: 'Настройки' }));
+  expect(await screen.findByText('anna@example.com')).toBeInTheDocument();
+
+  // Отказ, а не успех: после успеха страница перезагружается, jsdom этого не умеет
+  vi.mocked(signOutAndClear).mockRejectedValueOnce(new Error('network'));
+  await user.click(screen.getByRole('button', { name: 'Выйти' }));
+  await waitFor(() => expect(useAccount.getState().error).toBe('signOut'));
+});
+
+test('настройки профиля заменяют настройки браузера и не пишутся обратно', () => {
+  setUser(anna);
+  setProfile(profile);
+  expect(usePreferences.getState()).toMatchObject({ theme: 'mint', mode: 'dark' });
+  expect(updatePreferences).not.toHaveBeenCalled();
+});
+
+test('новый профиль создаётся из настроек браузера один раз', () => {
+  setUser(anna);
+  setProfile(null);
+  setProfile(null);
+  expect(createPreferences).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ uid: 'anna' }), {
+    theme: 'classic',
+    mode: 'light',
+    language: 'ru',
+    background: null,
+    lastSpaceId: null,
+  });
+});
+
+test('изменение в браузере пишется в профиль только после его загрузки', () => {
+  setUser(anna);
+  act(() => usePreferences.getState().setTheme('wine'));
+  expect(updatePreferences).not.toHaveBeenCalled();
+
+  setProfile(profile);
+  act(() => usePreferences.getState().setTheme('sunset'));
+  expect(updatePreferences).toHaveBeenCalledExactlyOnceWith(expect.anything(), {
+    theme: 'sunset',
+    mode: 'dark',
+    language: 'ru',
+  });
+});
+
+test('неизвестная тема из профиля не применяется', () => {
+  setUser(anna);
+  setProfile({ ...profile, theme: 'future' });
+  expect(usePreferences.getState().theme).toBe('classic');
+  expect(updatePreferences).not.toHaveBeenCalled();
+});
+
+test('после выхода профиль больше не меняется', () => {
+  setUser(anna);
+  setProfile(profile);
+  setUser(null);
+  expect(stopProfile).toHaveBeenCalledOnce();
+  act(() => usePreferences.getState().setTheme('wine'));
+  expect(updatePreferences).not.toHaveBeenCalled();
+});

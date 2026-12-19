@@ -1,4 +1,8 @@
+import { Button } from '@launchtab/ui/components/button';
 import { NavLink, Outlet } from 'react-router';
+import { AccountNotice } from '@/account/AccountNotice';
+import { signIn } from '@/account/actions';
+import { useAccount } from '@/account/store';
 import NotesIcon from '@/assets/icons/document.svg?react';
 import TabsIcon from '@/assets/icons/grid.svg?react';
 import { useDictionary } from '@/i18n/useDictionary';
@@ -11,6 +15,7 @@ const SECTIONS = [
 
 export function AppLayout() {
   const t = useDictionary();
+  const isSignedOut = useAccount((state) => state.user === null);
 
   return (
     <div className='flex min-h-svh flex-col'>
@@ -29,9 +34,17 @@ export function AppLayout() {
               </NavLink>
             ))}
           </nav>
-          <SettingsSheet />
+          <div className='flex items-center gap-1'>
+            {isSignedOut && (
+              <Button variant='outline' className='h-10' onClick={signIn}>
+                {t.account.signIn}
+              </Button>
+            )}
+            <SettingsSheet />
+          </div>
         </div>
       </header>
+      <AccountNotice />
       <main className='mx-auto w-full max-w-screen-2xl flex-1 px-4 py-6 md:px-6'>
         <Outlet />
       </main>

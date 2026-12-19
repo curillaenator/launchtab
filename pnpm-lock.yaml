@@ -829,6 +829,9 @@ importers:
 
   web:
     dependencies:
+      '@launchtab/firebase':
+        specifier: workspace:*
+        version: link:../packages/firebase
       '@launchtab/ui':
         specifier: workspace:*
         version: link:../packages/ui

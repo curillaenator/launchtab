@@ -10,6 +10,7 @@ import {
 import { ToggleGroup, ToggleGroupItem } from '@launchtab/ui/components/toggle-group';
 import { THEME_IDS } from '@launchtab/ui/themes';
 import { useId, type ReactNode } from 'react';
+import { AccountSection } from '@/account/AccountSection';
 import SettingsIcon from '@/assets/icons/settings.svg?react';
 import { LANGUAGE_NAMES } from '@/i18n/dictionary';
 import { useDictionary } from '@/i18n/useDictionary';
@@ -92,6 +93,7 @@ export function SettingsSheet() {
             onChange={setLanguage}
             renderOption={(id) => <span lang={id}>{LANGUAGE_NAMES[id]}</span>}
           />
+          <AccountSection />
         </div>
       </SheetContent>
     </Sheet>

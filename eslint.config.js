@@ -18,6 +18,11 @@ export default defineConfig([
     },
   },
   {
+    // Компоненты shadcn экспортируют варианты стилей рядом с компонентом
+    files: ['packages/ui/src/components/**'],
+    rules: { 'react-refresh/only-export-components': 'off' },
+  },
+  {
     files: ['*.config.{js,ts}', '**/*.config.{js,ts}', '**/scripts/**'],
     languageOptions: { globals: globals.node },
   },

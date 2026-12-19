@@ -171,7 +171,7 @@ describe('publishedNotes', () => {
 });
 
 describe('старые коллекции', () => {
-  test('доступ прежний', async () => {
+  test('документы открываются по ID, списки закрыты', async () => {
     await seed(async (db) => {
       await setDoc(doc(db, 'users/anna'), { name: 'Анна' });
       await setDoc(doc(db, 'bookmarks/anna'), { bookmarks: [] });
@@ -184,8 +184,9 @@ describe('старые коллекции', () => {
       await assertFails(getDoc(doc(boris(), path)));
       await assertFails(getDoc(doc(anonymous(), path)));
     }
-    for (const name of ['units', 'notes']) {
-      await assertSucceeds(getDoc(doc(anonymous(), name, 'old')));
+    for (const name of ['units', 'notes']) await assertSucceeds(getDoc(doc(anonymous(), name, 'old')));
+    // По списку спейсов можно было бы узнать ID всех заметок
+    for (const name of ['spaces', 'units', 'notes']) {
       await assertFails(getDocs(collection(anonymous(), name)));
       await assertFails(getDocs(collection(anna(), name)));
     }

@@ -4,7 +4,24 @@ import type { AccountError } from '@/account/store';
 import type { Language, Mode } from '@/preferences/store';
 import type { VaultErrorKind } from '@/vault/store';
 
+/** «1 ссылка, 2 ссылки, 5 ссылок» */
+function pluralRu(count: number, one: string, few: string, many: string) {
+  const form = new Intl.PluralRules('ru').select(count);
+  return `${count} ${form === 'one' ? one : form === 'few' ? few : many}`;
+}
+
 interface Dictionary {
+  common: {
+    cancel: string;
+    save: string;
+    retry: string;
+    readError: string;
+    loading: string;
+    name: string;
+    nameRequired: string;
+    notifications: string;
+  };
+  writeError: string;
   navigation: string;
   settings: { title: string; description: string; close: string; theme: string; mode: string; language: string };
   account: {
@@ -50,7 +67,39 @@ interface Dictionary {
   themes: Record<ThemeId, string>;
   modes: Record<Mode, string>;
   starterSet: { groupName: string; spaceName: string };
-  tabs: { empty: string };
+  tabs: {
+    guestTitle: string;
+    guestText: string;
+    groups: string;
+    addGroup: string;
+    createGroup: string;
+    renameGroup: string;
+    groupMenu: (name: string) => string;
+    deleteGroupTitle: (name: string) => string;
+    deleteGroupText: (count: number) => string;
+    noGroups: string;
+    emptyGroup: string;
+    addLink: string;
+    editLink: string;
+    linkMenu: (title: string) => string;
+    openInNewTab: string;
+    edit: string;
+    rename: string;
+    moveTo: string;
+    moveLeft: string;
+    moveRight: string;
+    delete: string;
+    linkDeleted: (title: string) => string;
+    undo: string;
+    undoUnavailable: string;
+    address: string;
+    addressHint: string;
+    addressError: string;
+    title: string;
+    titleHint: string;
+    group: string;
+    preview: string;
+  };
   notes: { empty: string };
   notFound: { title: string; home: string };
 }
@@ -60,6 +109,17 @@ export const LANGUAGE_NAMES: Record<Language, string> = { ru: 'Русский', 
 /** Пропущенный перевод станет ошибкой типов. */
 export const DICTIONARIES: Record<Language, Dictionary> = {
   ru: {
+    common: {
+      cancel: 'Отмена',
+      save: 'Сохранить',
+      retry: 'Повторить',
+      readError: 'Не удалось загрузить данные. Проверьте сеть и попробуйте ещё раз.',
+      loading: 'Загрузка',
+      name: 'Название',
+      nameRequired: 'Введите название.',
+      notifications: 'Уведомления',
+    },
+    writeError: 'Сервер не принял изменение, прежнее значение восстановлено.',
     navigation: 'Разделы',
     settings: {
       title: 'Настройки',
@@ -148,11 +208,58 @@ export const DICTIONARIES: Record<Language, Dictionary> = {
     },
     modes: { system: 'Как в системе', light: 'Светлый', dark: 'Тёмный' },
     starterSet: { groupName: 'Главная', spaceName: 'Личное' },
-    tabs: { empty: 'Здесь появятся группы сохранённых ссылок.' },
+    tabs: {
+      guestTitle: 'Ваша стартовая страница',
+      guestText:
+        'LaunchTab хранит ваши ссылки по группам и заметки по спейсам. Войдите, чтобы открыть их на любом устройстве.',
+      groups: 'Группы ссылок',
+      addGroup: 'Новая группа',
+      createGroup: 'Создать группу',
+      renameGroup: 'Переименовать группу',
+      groupMenu: (name) => `Действия с группой «${name}»`,
+      deleteGroupTitle: (name) => `Удалить группу «${name}»?`,
+      deleteGroupText: (count) =>
+        count === 0
+          ? 'В группе нет ссылок.'
+          : `Вместе с ней будет удалено: ${pluralRu(count, 'ссылка', 'ссылки', 'ссылок')}. Восстановить их нельзя.`,
+      noGroups: 'Здесь пока нет групп. Создайте первую, чтобы добавить в неё ссылки.',
+      emptyGroup: 'В этой группе пока нет ссылок.',
+      addLink: 'Добавить ссылку',
+      editLink: 'Изменить ссылку',
+      linkMenu: (title) => `Действия со ссылкой «${title}»`,
+      openInNewTab: 'Открыть в новой вкладке',
+      edit: 'Изменить',
+      rename: 'Переименовать',
+      moveTo: 'Переместить в…',
+      moveLeft: 'Переместить левее',
+      moveRight: 'Переместить правее',
+      delete: 'Удалить',
+      linkDeleted: (title) => `Ссылка «${title}» удалена`,
+      undo: 'Отменить',
+      undoUnavailable: 'Группа этой ссылки уже удалена, вернуть ссылку некуда.',
+      address: 'Адрес',
+      addressHint: 'Например, github.com',
+      addressError: 'Нужен адрес сайта, например github.com, или заметки, например /notes/abc.',
+      title: 'Название',
+      titleHint: 'Если оставить пустым, подставится домен.',
+      group: 'Группа',
+      preview: 'Так будет выглядеть карточка',
+    },
     notes: { empty: 'Здесь появятся спейсы и заметки.' },
     notFound: { title: 'Страница не найдена', home: 'На главную' },
   },
   en: {
+    common: {
+      cancel: 'Cancel',
+      save: 'Save',
+      retry: 'Try again',
+      readError: 'Could not load your data. Check your connection and try again.',
+      loading: 'Loading',
+      name: 'Name',
+      nameRequired: 'Enter a name.',
+      notifications: 'Notifications',
+    },
+    writeError: 'The server rejected the change, the previous value is back.',
     navigation: 'Sections',
     settings: {
       title: 'Settings',
@@ -240,7 +347,42 @@ export const DICTIONARIES: Record<Language, Dictionary> = {
     },
     modes: { system: 'System', light: 'Light', dark: 'Dark' },
     starterSet: { groupName: 'Home', spaceName: 'Personal' },
-    tabs: { empty: 'Your link groups will appear here.' },
+    tabs: {
+      guestTitle: 'Your start page',
+      guestText: 'LaunchTab keeps your links in groups and your notes in spaces. Sign in to open them on any device.',
+      groups: 'Link groups',
+      addGroup: 'New group',
+      createGroup: 'Create group',
+      renameGroup: 'Rename group',
+      groupMenu: (name) => `Actions for group “${name}”`,
+      deleteGroupTitle: (name) => `Delete group “${name}”?`,
+      deleteGroupText: (count) =>
+        count === 0
+          ? 'The group has no links.'
+          : `${count === 1 ? '1 link' : `${count} links`} will be deleted with it. This cannot be undone.`,
+      noGroups: 'There are no groups yet. Create the first one to add links to it.',
+      emptyGroup: 'This group has no links yet.',
+      addLink: 'Add link',
+      editLink: 'Edit link',
+      linkMenu: (title) => `Actions for link “${title}”`,
+      openInNewTab: 'Open in new tab',
+      edit: 'Edit',
+      rename: 'Rename',
+      moveTo: 'Move to…',
+      moveLeft: 'Move left',
+      moveRight: 'Move right',
+      delete: 'Delete',
+      linkDeleted: (title) => `Link “${title}” deleted`,
+      undo: 'Undo',
+      undoUnavailable: 'The group of this link has been deleted, so the link cannot be restored.',
+      address: 'Address',
+      addressHint: 'For example, github.com',
+      addressError: 'Enter a site address such as github.com, or a note address such as /notes/abc.',
+      title: 'Title',
+      titleHint: 'Leave it empty to use the domain.',
+      group: 'Group',
+      preview: 'This is how the card will look',
+    },
     notes: { empty: 'Your spaces and notes will appear here.' },
     notFound: { title: 'Page not found', home: 'Go home' },
   },

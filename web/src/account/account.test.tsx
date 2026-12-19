@@ -3,6 +3,8 @@ import {
   signInWithGoogle,
   signOutAndClear,
   updatePreferences,
+  watchLinkGroups,
+  watchLinks,
   watchPreferences,
   watchUser,
   watchVault,
@@ -44,7 +46,7 @@ beforeEach(() => {
     setProfile = (value) => act(() => onData(value));
     return stopProfile;
   });
-  vi.mocked(watchVault).mockReturnValue(vi.fn());
+  for (const watch of [watchVault, watchLinkGroups, watchLinks]) vi.mocked(watch).mockReturnValue(vi.fn());
   render(<RouterProvider router={createMemoryRouter(routes)} />);
   stop = startAccount();
 });

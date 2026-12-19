@@ -1,32 +1,10 @@
 import { Button } from '@launchtab/ui/components/button';
-import { Input } from '@launchtab/ui/components/input';
-import { Label } from '@launchtab/ui/components/label';
-import { useId, useState, type ComponentProps, type FormEvent, type ReactNode } from 'react';
+import { useState, type FormEvent, type ReactNode } from 'react';
 import { useAccount } from '@/account/store';
+import { Field } from '@/components/Field';
 import { useDictionary } from '@/i18n/useDictionary';
 import { VaultFormError } from './password';
 import type { VaultErrorKind } from './store';
-
-interface FieldProps extends ComponentProps<'input'> {
-  label: string;
-  hint?: string;
-}
-
-export function Field({ label, hint, ...props }: FieldProps) {
-  const id = useId();
-
-  return (
-    <div className='flex flex-col gap-2'>
-      <Label htmlFor={id}>{label}</Label>
-      <Input id={id} className='h-10' aria-describedby={hint && `${id}-hint`} {...props} />
-      {hint && (
-        <p id={`${id}-hint`} className='text-sm text-muted-foreground'>
-          {hint}
-        </p>
-      )}
-    </div>
-  );
-}
 
 /** Новый пароль с повтором. Значение читается функцией readNewPassword. */
 export function NewPasswordFields() {

@@ -1,11 +1,12 @@
 import { Button } from '@launchtab/ui/components/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@launchtab/ui/components/dialog';
+import { Field } from '@/components/Field';
 import { useDictionary } from '@/i18n/useDictionary';
 import { createVault, renewRecoveryCode, setNewPassword, unlockVault } from './actions';
 import { readNewPassword } from './password';
 import { RecoveryCode } from './RecoveryCode';
 import { closeVaultDialog, openVaultDialog, useVault } from './store';
-import { Field, NewPasswordFields, VaultForm } from './VaultForm';
+import { NewPasswordFields, VaultForm } from './VaultForm';
 
 type Screen = 'create' | 'unlock' | 'recover' | 'changePassword' | 'renewCode' | 'code' | 'unavailable';
 

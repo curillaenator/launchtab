@@ -1,5 +1,6 @@
 import { signInWithGoogle, signOutAndClear, watchUser } from '@launchtab/firebase';
 import { firebaseClient } from '@/firebase';
+import { forgetLastOpened } from '@/data/lastOpened';
 import { closeSubscriptions } from '@/data/subscriptions';
 import { startVault } from '@/vault/session';
 import { hideAccountError, showAccountError, useAccount } from './store';
@@ -15,7 +16,10 @@ export function startAccount(): () => void {
     stopUserData();
     stopUserData = () => {};
     useAccount.setState({ user, store: null });
-    if (!user) return;
+    if (!user) {
+      forgetLastOpened();
+      return;
+    }
 
     const store = { db: firebaseClient.db, uid: user.uid };
     const stopProfile = syncProfile(store, {

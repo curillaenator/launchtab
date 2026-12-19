@@ -28,7 +28,7 @@ const savedPreferences = () => JSON.parse(localStorage.getItem(PREFERENCES_KEY) 
 
 test('вкладки переключают страницы', async () => {
   const user = renderApp();
-  expect(screen.getByRole('heading', { name: 'Tabs' })).toBeInTheDocument();
+  expect(screen.getByRole('link', { name: 'Tabs' })).toHaveAttribute('aria-current', 'page');
 
   await user.click(screen.getByRole('link', { name: 'Notes' }));
 

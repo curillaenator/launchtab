@@ -73,6 +73,10 @@ pnpm workspaces, Vite, React, TypeScript, Tailwind CSS 4, shadcn/ui, Zustand (с
 
 ```bash
 pnpm install
+pnpm dev            # новое приложение, http://localhost:5173
+pnpm build          # сборка в web/dist
+pnpm typecheck && pnpm lint && pnpm test && pnpm format:check
+
 pnpm legacy:dev      # старое приложение, http://localhost:5555
 pnpm legacy:build    # сборка в legacy/build
 pnpm legacy:deploy   # ОТКАТ: выкладывает старое приложение на рабочий сайт, только по решению пользователя

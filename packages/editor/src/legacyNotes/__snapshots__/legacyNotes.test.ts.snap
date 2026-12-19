@@ -1,0 +1,466 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`заметка целиком: без замечаний, без расхождений, открывается и сохраняется как есть 1`] = `
+{
+  "content": [
+    {
+      "attrs": {
+        "level": 2,
+        "textAlign": "center",
+      },
+      "content": [
+        {
+          "text": "Заголовок",
+          "type": "text",
+        },
+      ],
+      "type": "heading",
+    },
+    {
+      "attrs": {
+        "textAlign": null,
+      },
+      "content": [
+        {
+          "marks": [
+            {
+              "type": "bold",
+            },
+          ],
+          "text": "bold",
+          "type": "text",
+        },
+        {
+          "marks": [
+            {
+              "type": "italic",
+            },
+          ],
+          "text": "italic",
+          "type": "text",
+        },
+        {
+          "marks": [
+            {
+              "type": "underline",
+            },
+          ],
+          "text": "underline",
+          "type": "text",
+        },
+        {
+          "marks": [
+            {
+              "type": "strike",
+            },
+          ],
+          "text": "strike",
+          "type": "text",
+        },
+        {
+          "marks": [
+            {
+              "type": "code",
+            },
+          ],
+          "text": "code",
+          "type": "text",
+        },
+        {
+          "type": "hardBreak",
+        },
+        {
+          "marks": [
+            {
+              "attrs": {
+                "href": "https://example.com/?a=1",
+              },
+              "type": "link",
+            },
+          ],
+          "text": "сайт",
+          "type": "text",
+        },
+        {
+          "marks": [
+            {
+              "type": "bold",
+            },
+            {
+              "attrs": {
+                "color": "danger",
+              },
+              "type": "textStyle",
+            },
+          ],
+          "text": "цвет",
+          "type": "text",
+        },
+        {
+          "text": "😄",
+          "type": "text",
+        },
+      ],
+      "type": "paragraph",
+    },
+    {
+      "content": [
+        {
+          "content": [
+            {
+              "attrs": {
+                "textAlign": null,
+              },
+              "content": [
+                {
+                  "text": "раз",
+                  "type": "text",
+                },
+              ],
+              "type": "paragraph",
+            },
+          ],
+          "type": "listItem",
+        },
+      ],
+      "type": "bulletList",
+    },
+    {
+      "attrs": {
+        "start": 3,
+        "type": null,
+      },
+      "content": [
+        {
+          "content": [
+            {
+              "attrs": {
+                "textAlign": null,
+              },
+              "content": [
+                {
+                  "text": "три",
+                  "type": "text",
+                },
+              ],
+              "type": "paragraph",
+            },
+          ],
+          "type": "listItem",
+        },
+      ],
+      "type": "orderedList",
+    },
+    {
+      "content": [
+        {
+          "attrs": {
+            "checked": true,
+          },
+          "content": [
+            {
+              "attrs": {
+                "textAlign": null,
+              },
+              "content": [
+                {
+                  "text": "готово",
+                  "type": "text",
+                },
+              ],
+              "type": "paragraph",
+            },
+            {
+              "attrs": {
+                "textAlign": null,
+              },
+              "content": [
+                {
+                  "text": "ещё",
+                  "type": "text",
+                },
+              ],
+              "type": "paragraph",
+            },
+          ],
+          "type": "taskItem",
+        },
+        {
+          "attrs": {
+            "checked": false,
+          },
+          "content": [
+            {
+              "attrs": {
+                "textAlign": null,
+              },
+              "type": "paragraph",
+            },
+          ],
+          "type": "taskItem",
+        },
+      ],
+      "type": "taskList",
+    },
+    {
+      "content": [
+        {
+          "attrs": {
+            "textAlign": null,
+          },
+          "content": [
+            {
+              "text": "цитата",
+              "type": "text",
+            },
+          ],
+          "type": "paragraph",
+        },
+      ],
+      "type": "blockquote",
+    },
+    {
+      "type": "horizontalRule",
+    },
+    {
+      "attrs": {
+        "language": "bash",
+      },
+      "content": [
+        {
+          "text": "a
+  b",
+          "type": "text",
+        },
+      ],
+      "type": "codeBlock",
+    },
+    {
+      "attrs": {
+        "kind": "warning",
+      },
+      "content": [
+        {
+          "attrs": {
+            "textAlign": null,
+          },
+          "content": [
+            {
+              "text": "внимание",
+              "type": "text",
+            },
+          ],
+          "type": "paragraph",
+        },
+      ],
+      "type": "callout",
+    },
+    {
+      "attrs": {
+        "wide": 2,
+      },
+      "content": [
+        {
+          "content": [
+            {
+              "attrs": {
+                "textAlign": null,
+              },
+              "content": [
+                {
+                  "text": "лево",
+                  "type": "text",
+                },
+              ],
+              "type": "paragraph",
+            },
+          ],
+          "type": "column",
+        },
+        {
+          "content": [
+            {
+              "attrs": {
+                "textAlign": null,
+              },
+              "content": [
+                {
+                  "text": "право",
+                  "type": "text",
+                },
+              ],
+              "type": "paragraph",
+            },
+          ],
+          "type": "column",
+        },
+      ],
+      "type": "columns",
+    },
+    {
+      "attrs": {
+        "title": "",
+      },
+      "type": "tableOfContents",
+    },
+    {
+      "attrs": {
+        "noteId": "abc",
+      },
+      "content": [
+        {
+          "text": "Другая",
+          "type": "text",
+        },
+      ],
+      "type": "noteLink",
+    },
+    {
+      "content": [
+        {
+          "content": [
+            {
+              "attrs": {
+                "align": null,
+                "colspan": 1,
+                "colwidth": [
+                  100,
+                ],
+                "fill": null,
+                "rowspan": 2,
+              },
+              "content": [
+                {
+                  "attrs": {
+                    "textAlign": null,
+                  },
+                  "content": [
+                    {
+                      "text": "a",
+                      "type": "text",
+                    },
+                  ],
+                  "type": "paragraph",
+                },
+              ],
+              "type": "tableHeader",
+            },
+            {
+              "attrs": {
+                "align": null,
+                "colspan": 2,
+                "colwidth": [
+                  200,
+                  300,
+                ],
+                "fill": null,
+                "rowspan": 1,
+              },
+              "content": [
+                {
+                  "attrs": {
+                    "textAlign": null,
+                  },
+                  "content": [
+                    {
+                      "text": "b",
+                      "type": "text",
+                    },
+                  ],
+                  "type": "paragraph",
+                },
+              ],
+              "type": "tableHeader",
+            },
+          ],
+          "type": "tableRow",
+        },
+        {
+          "content": [
+            {
+              "attrs": {
+                "align": null,
+                "colspan": 1,
+                "colwidth": [
+                  200,
+                ],
+                "fill": "success",
+                "rowspan": 1,
+              },
+              "content": [
+                {
+                  "attrs": {
+                    "textAlign": null,
+                  },
+                  "content": [
+                    {
+                      "text": "c",
+                      "type": "text",
+                    },
+                  ],
+                  "type": "paragraph",
+                },
+              ],
+              "type": "tableCell",
+            },
+            {
+              "attrs": {
+                "align": null,
+                "colspan": 1,
+                "colwidth": [
+                  300,
+                ],
+                "fill": null,
+                "rowspan": 1,
+              },
+              "content": [
+                {
+                  "attrs": {
+                    "textAlign": null,
+                  },
+                  "content": [
+                    {
+                      "text": "d",
+                      "type": "text",
+                    },
+                  ],
+                  "type": "paragraph",
+                },
+              ],
+              "type": "tableCell",
+            },
+          ],
+          "type": "tableRow",
+        },
+      ],
+      "type": "table",
+    },
+    {
+      "attrs": {
+        "alt": "",
+        "imageId": "file1",
+        "src": null,
+        "width": 100,
+      },
+      "type": "image",
+    },
+    {
+      "attrs": {
+        "alt": "",
+        "imageId": null,
+        "src": "https://example.com/a.png",
+        "width": 100,
+      },
+      "type": "image",
+    },
+    {
+      "attrs": {
+        "alt": "",
+        "imageId": "file2",
+      },
+      "type": "diagram",
+    },
+  ],
+  "type": "doc",
+}
+`;

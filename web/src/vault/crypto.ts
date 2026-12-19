@@ -128,6 +128,13 @@ export async function replacePassword(
   return { password, dataKey: key };
 }
 
+/** Новый код восстановления по мастер-паролю. Прежний код перестаёт подходить, секреты не меняются. */
+export async function replaceRecoveryCode(vault: Values<Vault>, password: string) {
+  const dataKey = await unwrapKey(vault, password, 'password');
+  const recoveryCode = createRecoveryCode();
+  return { recovery: await wrapKey(dataKey, recoveryCode, vault.keyId, 'recovery'), recoveryCode };
+}
+
 /** Зашифрованный текст SecretBlock в base64. */
 export interface EncryptedText {
   iv: string;

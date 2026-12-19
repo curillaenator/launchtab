@@ -34,6 +34,8 @@ interface Dictionary {
     unlockDescription: string;
     recoverDescription: string;
     changeDescription: string;
+    renewCode: string;
+    renewDescription: string;
     passwordHint: string;
     codeTitle: string;
     codeDescription: string;
@@ -103,6 +105,9 @@ export const DICTIONARIES: Record<Language, Dictionary> = {
       unlockDescription: 'Введите мастер-пароль, чтобы увидеть секретные блоки.',
       recoverDescription: 'Введите код восстановления и задайте новый мастер-пароль.',
       changeDescription: 'Секреты и код восстановления останутся прежними.',
+      renewCode: 'Выпустить новый код',
+      renewDescription:
+        'Прежний код восстановления перестанет действовать. Секреты и мастер-пароль останутся прежними.',
       passwordHint: 'Не короче 12 символов',
       codeTitle: 'Сохраните код восстановления',
       codeDescription:
@@ -192,6 +197,8 @@ export const DICTIONARIES: Record<Language, Dictionary> = {
       unlockDescription: 'Enter the master password to see secret blocks.',
       recoverDescription: 'Enter the recovery code and choose a new master password.',
       changeDescription: 'Your secrets and recovery code stay the same.',
+      renewCode: 'Issue a new code',
+      renewDescription: 'The old recovery code will stop working. Your secrets and master password stay the same.',
       passwordHint: 'At least 12 characters',
       codeTitle: 'Save your recovery code',
       codeDescription:

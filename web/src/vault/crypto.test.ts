@@ -6,6 +6,7 @@ import {
   decryptText,
   encryptText,
   replacePassword,
+  replaceRecoveryCode,
   unlockVault,
   WrongSecretError,
 } from './crypto';
@@ -87,6 +88,20 @@ describe('смена пароля', () => {
     const proof = { purpose: 'recovery' as const, secret: created.recoveryCode };
     const second = await replacePassword(vault, proof, 'третий пароль');
     expect(await decryptText(second.dataKey, encrypted)).toBe(SECRET);
+  });
+
+  test('новый код заменяет прежний, пароль и секреты остаются', async () => {
+    const encrypted = await encryptText(created.dataKey, SECRET);
+    await expect(replaceRecoveryCode(created.vault, 'другой пароль')).rejects.toThrow(WrongSecretError);
+
+    const { recovery, recoveryCode } = await replaceRecoveryCode(created.vault, PASSWORD);
+    const vault = { ...created.vault, recovery };
+    const oldCode = { purpose: 'recovery' as const, secret: created.recoveryCode };
+    await expect(replacePassword(vault, oldCode, 'новый пароль')).rejects.toThrow(WrongSecretError);
+
+    const { dataKey } = await replacePassword(vault, { ...oldCode, secret: recoveryCode }, 'новый пароль');
+    expect(await decryptText(dataKey, encrypted)).toBe(SECRET);
+    expect(await decryptText(await unlockVault(vault, PASSWORD), encrypted)).toBe(SECRET);
   });
 
   test('неверный код отклоняется', async () => {

@@ -4,7 +4,7 @@ import { create } from 'zustand';
 export type VaultErrorKind = 'wrongPassword' | 'wrongCode' | 'mismatch' | 'tooShort' | 'unknown';
 
 /** main показывает создание или открытие, в зависимости от того, есть ли хранилище. */
-export type VaultView = 'main' | 'recover' | 'changePassword';
+export type VaultView = 'main' | 'recover' | 'changePassword' | 'renewCode';
 
 interface VaultStore {
   /** undefined, пока не загружено или нет входа. null, если хранилища ещё нет. */

@@ -1,13 +1,13 @@
 import { Button } from '@launchtab/ui/components/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@launchtab/ui/components/dialog';
 import { useDictionary } from '@/i18n/useDictionary';
-import { createVault, setNewPassword, unlockVault } from './actions';
+import { createVault, renewRecoveryCode, setNewPassword, unlockVault } from './actions';
 import { readNewPassword } from './password';
 import { RecoveryCode } from './RecoveryCode';
 import { closeVaultDialog, openVaultDialog, useVault } from './store';
 import { Field, NewPasswordFields, VaultForm } from './VaultForm';
 
-type Screen = 'create' | 'unlock' | 'recover' | 'changePassword' | 'code' | 'unavailable';
+type Screen = 'create' | 'unlock' | 'recover' | 'changePassword' | 'renewCode' | 'code' | 'unavailable';
 
 function useScreen(): Screen {
   return useVault(({ vault, view, isCreating, recoveryCode }) => {
@@ -30,6 +30,7 @@ export function VaultDialog() {
     unlock: { title: t.unlock, description: t.unlockDescription },
     recover: { title: t.forgotPassword, description: t.recoverDescription },
     changePassword: { title: t.changePassword, description: t.changeDescription },
+    renewCode: { title: t.renewCode, description: t.renewDescription },
     code: { title: t.codeTitle, description: t.codeDescription },
     unavailable: { title: t.title, description: t.unavailable },
   };
@@ -106,6 +107,17 @@ export function VaultDialog() {
           >
             <Field label={t.currentPassword} name='password' type='password' autoComplete='current-password' required />
             <NewPasswordFields />
+          </VaultForm>
+        )}
+
+        {screen === 'renewCode' && (
+          <VaultForm
+            key='renewCode'
+            submitLabel={t.renewCode}
+            wrongSecret='wrongPassword'
+            onSubmit={(form) => renewRecoveryCode(String(form.get('password')))}
+          >
+            <Field label={t.password} name='password' type='password' autoComplete='current-password' required />
           </VaultForm>
         )}
 

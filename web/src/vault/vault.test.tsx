@@ -8,7 +8,7 @@ import { useAccount } from '@/account/store';
 import { usePreferences } from '@/preferences/store';
 import { routes } from '@/routes';
 import { LOCK_AFTER, startAutoLock } from './autoLock';
-import { createVaultKeys, replacePassword, unlockVault, WrongSecretError } from './crypto';
+import { createVaultKeys, replacePassword, replaceRecoveryCode, unlockVault, WrongSecretError } from './crypto';
 import { startVault } from './session';
 import { lockVault, requestUnlock, useVault } from './store';
 
@@ -20,6 +20,7 @@ vi.mock('./crypto', async (original) => ({
   createVaultKeys: vi.fn(),
   unlockVault: vi.fn(),
   replacePassword: vi.fn(),
+  replaceRecoveryCode: vi.fn(),
 }));
 
 const PASSWORD = 'correct horse battery';
@@ -152,6 +153,31 @@ test('если новый пароль не сохранился, хранили
   vi.mocked(updateVaultKeys).mockRejectedValueOnce(new Error('offline'));
   await user.click(screen.getByRole('button', { name: 'Сменить мастер-пароль' }));
   expect(await screen.findByRole('alert')).toHaveTextContent('Не удалось сохранить');
+  expect(isOpen()).toBe(false);
+});
+
+test('новый код: нужен пароль, показывается только после сохранения', async () => {
+  const user = userEvent.setup();
+  setVault(vault);
+  vi.mocked(replaceRecoveryCode).mockResolvedValue({ recovery: vault.recovery, recoveryCode: CODE });
+  await user.click(screen.getByRole('button', { name: 'Настройки' }));
+  await user.click(await screen.findByRole('button', { name: 'Выпустить новый код' }));
+  await user.type(await screen.findByLabelText('Мастер-пароль'), PASSWORD);
+  const submit = screen.getByRole('button', { name: 'Выпустить новый код' });
+
+  vi.mocked(replaceRecoveryCode).mockRejectedValueOnce(new WrongSecretError());
+  await user.click(submit);
+  expect(await screen.findByRole('alert')).toHaveTextContent('Пароль не подошёл');
+
+  vi.mocked(updateVaultKeys).mockRejectedValueOnce(new Error('offline'));
+  await user.click(submit);
+  expect(await screen.findByText(/Не удалось сохранить/)).toBeInTheDocument();
+  expect(screen.queryByText(CODE)).not.toBeInTheDocument();
+
+  await user.click(submit);
+  expect(await screen.findByText(CODE)).toBeInTheDocument();
+  expect(updateVaultKeys).toHaveBeenLastCalledWith(expect.anything(), { recovery: vault.recovery });
+  // Закрытое хранилище выпуск кода не открывает
   expect(isOpen()).toBe(false);
 });
 

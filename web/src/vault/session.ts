@@ -1,5 +1,5 @@
 import { createVault, updateVaultKeys, VaultExistsError, watchVault, type UserStore } from '@launchtab/firebase';
-import { createVaultKeys, replacePassword, unlockVault } from './crypto';
+import { createVaultKeys, replacePassword, replaceRecoveryCode, unlockVault } from './crypto';
 import { useVault } from './store';
 
 // Этот модуль тянет за собой Firebase. Компоненты вызывают его через actions.ts
@@ -52,4 +52,12 @@ export async function setNewPassword(proof: Parameters<typeof replacePassword>[1
   const { password, dataKey } = await replacePassword(vault, proof, newPassword);
   await updateVaultKeys(store, { password });
   useVault.setState({ dataKey });
+}
+
+/** Код показывается, только когда он уже сохранён: иначе пользователь записал бы неработающий. */
+export async function renewCode(password: string) {
+  const { store, vault } = current();
+  const { recovery, recoveryCode } = await replaceRecoveryCode(vault, password);
+  await updateVaultKeys(store, { recovery });
+  useVault.setState({ recoveryCode });
 }

@@ -33,6 +33,11 @@ export function VaultSection({ onOpenDialog }: { onOpenDialog: () => void }) {
           {t.changePassword}
         </Button>
       )}
+      {vault && (
+        <Button variant='outline' className='h-10' onClick={() => open('renewCode')}>
+          {t.renewCode}
+        </Button>
+      )}
     </section>
   );
 }

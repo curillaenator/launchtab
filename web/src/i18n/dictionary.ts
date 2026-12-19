@@ -295,7 +295,7 @@ export const DICTIONARIES: Record<Language, Dictionary> = {
       mint: 'Мята',
     },
     modes: { system: 'Как в системе', light: 'Светлый', dark: 'Тёмный' },
-    backgrounds: { none: 'Нет', beach: 'Пляж' },
+    backgrounds: { none: 'Нет', beach: 'Пляж', clouds: 'Облака' },
     starterSet: { groupName: 'Главная', spaceName: 'Личное' },
     tabs: {
       guestTitle: 'Ваша стартовая страница',
@@ -527,7 +527,7 @@ export const DICTIONARIES: Record<Language, Dictionary> = {
       mint: 'Mint',
     },
     modes: { system: 'System', light: 'Light', dark: 'Dark' },
-    backgrounds: { none: 'None', beach: 'Beach' },
+    backgrounds: { none: 'None', beach: 'Beach', clouds: 'Clouds' },
     starterSet: { groupName: 'Home', spaceName: 'Personal' },
     tabs: {
       guestTitle: 'Your start page',

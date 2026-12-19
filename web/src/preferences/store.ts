@@ -8,7 +8,7 @@ export type Mode = (typeof MODES)[number];
 export const LANGUAGES = ['ru', 'en'] as const;
 export type Language = (typeof LANGUAGES)[number];
 
-export const BACKGROUNDS = ['beach'] as const;
+export const BACKGROUNDS = ['beach', 'clouds'] as const;
 export type BackgroundId = (typeof BACKGROUNDS)[number];
 
 /** Этот же ключ читает встроенный скрипт в index.html. */

@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { createMemoryRouter } from 'react-router';
 import { RouterProvider } from 'react-router/dom';
@@ -97,6 +97,19 @@ test('анимированный фон включается, следует з�
   await user.click(screen.getByRole('button', { name: 'Нет' }));
   expect(screen.queryByTestId('background')).not.toBeInTheDocument();
   expect(document.documentElement).not.toHaveAttribute('data-background');
+});
+
+test('облака днём и в тёмной теме загружают разные картинки', async () => {
+  usePreferences.setState({ mode: 'light', background: 'clouds' });
+  renderApp();
+
+  const sources = () => [...screen.getByTestId('background').querySelectorAll('img')].map(({ src }) => src);
+  await waitFor(() => expect(sources()).toHaveLength(4), { timeout: 3000 });
+  expect(sources().every((src) => src.includes('day'))).toBe(true);
+
+  act(() => usePreferences.getState().setMode('dark'));
+  expect(sources()).toHaveLength(4);
+  expect(sources().every((src) => src.includes('night'))).toBe(true);
 });
 
 test('испорченные сохранённые настройки заменяются исправными', () => {

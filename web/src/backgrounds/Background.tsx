@@ -5,6 +5,7 @@ import { useParallax } from './useParallax';
 // Картинки и код фона загружаются, только когда он выбран
 const SCENES: Record<BackgroundId, ComponentType> = {
   beach: lazy(() => import('./beach/BeachScene')),
+  clouds: lazy(() => import('./clouds/CloudsScene')),
 };
 
 /** Анимированный фон под всей страницей. Слои сцены сдвигаются вслед за мышью. */

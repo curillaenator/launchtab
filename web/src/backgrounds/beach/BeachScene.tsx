@@ -1,4 +1,5 @@
-import { useState, type CSSProperties } from 'react';
+import type { CSSProperties } from 'react';
+import { useImagesReady } from '../useImagesReady';
 import beach from './beach.webp';
 import ocean from './ocean.webp';
 import palm from './palm.webp';
@@ -20,9 +21,7 @@ const shift = (rate: number): CSSProperties => ({
 });
 
 export default function BeachScene() {
-  const [loaded, setLoaded] = useState(0);
-  // Пальма не должна появиться раньше неба
-  const isReady = loaded >= LAYERS.length;
+  const { isReady, imageProps } = useImagesReady(LAYERS.length);
 
   return (
     <div
@@ -39,9 +38,7 @@ export default function BeachScene() {
             alt=''
             className='size-full'
             style={{ transform: `translateY(${offset}px) scale(${scale})` }}
-            // Недоступная картинка не должна прятать остальные
-            onLoad={() => setLoaded((count) => count + 1)}
-            onError={() => setLoaded((count) => count + 1)}
+            {...imageProps}
           />
         </div>
       ))}

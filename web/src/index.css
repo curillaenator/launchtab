@@ -4,3 +4,16 @@
 
 /* Включён анимированный фон: тексту нужна подложка */
 @custom-variant scene (:root[data-background] &);
+
+@theme {
+  --animate-drift: drift 60s ease-in-out infinite alternate;
+
+  @keyframes drift {
+    from {
+      transform: translateX(calc(var(--drift) * -1));
+    }
+    to {
+      transform: translateX(var(--drift));
+    }
+  }
+}

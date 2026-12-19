@@ -1,0 +1,187 @@
+<!doctype html>
+<!--
+  Рисует слои фона «Облака» для src/backgrounds/clouds. В сборку приложения не входит.
+  1. pnpm dev, открыть /scripts/clouds/render.html и нажать кнопку: скачаются 8 файлов PNG.
+  2. Сжать каждый: avifenc -q 60 --qalpha 72 -s 3 day1.png day1.avif
+-->
+<meta charset="utf-8" />
+<title>Слои облаков</title>
+<button id="render">Отрисовать и скачать</button>
+<canvas id="c" hidden></canvas>
+<script>
+  // Объёмные облака: луч идёт сквозь плотность, на каждом шаге считается, сколько света дошло от солнца
+  const FS = `#version 300 es
+precision highp float; out vec4 o; uniform vec2 res,off; uniform vec4 b[64]; uniform int n; uniform vec3 sunDir;uniform float rim;uniform float freq,amp,dens,depth,seed,base,soft,sc;
+float h1(vec3 p){p=fract(p*.1031+seed*.017);p+=dot(p,p.zyx+31.32);return fract((p.x+p.y)*p.z);}
+vec3 h3(vec3 p){p=fract(p*vec3(.1031,.1030,.0973)+seed*.013);p+=dot(p,p.yxz+33.33);return fract((p.xxy+p.yxx)*p.zyx);}
+float vn(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*f*(f*(f*6.-15.)+10.);return mix(mix(mix(h1(i),h1(i+vec3(1,0,0)),f.x),mix(h1(i+vec3(0,1,0)),h1(i+vec3(1,1,0)),f.x),f.y),mix(mix(h1(i+vec3(0,0,1)),h1(i+vec3(1,0,1)),f.x),mix(h1(i+vec3(0,1,1)),h1(i+vec3(1,1,1)),f.x),f.y),f.z);}
+float wo(vec3 p){vec3 i=floor(p),f=fract(p);float d=1.;for(int x=-1;x<2;x++)for(int y=-1;y<2;y++)for(int z=-1;z<2;z++){vec3 g=vec3(x,y,z);vec3 r=g+h3(i+g)-f;d=min(d,dot(r,r));}return 1.-sqrt(d);}
+float env(vec3 p){float k=0.;for(int i=0;i<n;i++){vec3 q=p-b[i].xyz;float r=b[i].w;k+=exp(-9.*(length(q)/r-1.));}return log(k+1e-9)/9.;}
+float den(vec3 p,bool fine){float e=env(p);if(e<-.75)return 0.;vec3 q=p*freq;float w=wo(q)*.6+wo(q*2.1)*.27;float v=vn(q*.7)*.5+vn(q*1.6)*.28;if(fine){w+=wo(q*4.3)*.13+wo(q*9.)*.06;v+=vn(q*5.)*.12+vn(q*12.)*.07;}else{w+=.07;v+=.09;}
+float f=e*1.25+(w*.95+v*.6-.92)*amp;f*=1.;float flatb=smoothstep(base-.10*sc,base+.10*sc,p.y+(vn(q*.8)-.5)*.16*sc);return clamp(f*soft,0.,1.)*flatb;}
+void main(){vec2 u=(gl_FragCoord.xy+off)/res.y;vec3 sun=normalize(sunDir);float T=1.,L=0.;float st=depth*2./220.;float z=depth-st*h1(vec3(gl_FragCoord.xy+off,1.));
+for(int i=0;i<220;i++){vec3 p=vec3(u,z);float d=den(p,true);if(d>.004){float s=0.,q=.018*sc;vec3 l=p;for(int j=0;j<7;j++){l+=sun*q;s+=den(l,j<3)*q;q*=1.55;}float be=exp(-s*dens*.55)*.75+exp(-s*dens*.13)*.25;float amb=.30+.35*smoothstep(base,base+.5*sc,p.y);float a=1.-exp(-d*dens*st);float pw=mix(1.-.45*exp(-d*9.),1.,step(.5,rim));L+=T*a*(be*.95*pw+amb*mix(.34,.10,step(.5,rim)));T*=1.-a;if(T<.008)break;}z-=st;}
+float A=1.-T;o=vec4(clamp(L/max(A,.001),0.,1.),A,0.,1.);}`;
+  const rnd = (s) => () => {
+    s = (s + 0x6d2b79f5) | 0;
+    let t = Math.imul(s ^ (s >>> 15), 1 | s);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+  const bake = async (name, W, H, o) => {
+    const c = document.getElementById('c');
+    c.width = W;
+    c.height = H;
+    const g = c.getContext('webgl2', { preserveDrawingBuffer: true, antialias: false });
+    const sh = (t, s) => {
+      const x = g.createShader(t);
+      g.shaderSource(x, s);
+      g.compileShader(x);
+      if (!g.getShaderParameter(x, g.COMPILE_STATUS)) throw Error(g.getShaderInfoLog(x));
+      return x;
+    };
+    const p = g.createProgram();
+    g.attachShader(
+      p,
+      sh(
+        g.VERTEX_SHADER,
+        `#version 300 es
+void main(){vec2 v=vec2((gl_VertexID<<1)&2,gl_VertexID&2);gl_Position=vec4(v*2.-1.,0,1);}`,
+      ),
+    );
+    g.attachShader(p, sh(g.FRAGMENT_SHADER, FS));
+    g.linkProgram(p);
+    g.useProgram(p);
+    const U = (k) => g.getUniformLocation(p, k);
+    g.uniform2f(U('res'), W, H);
+    g.uniform2f(U('off'), 0, 0);
+    g.uniform4fv(U('b'), new Float32Array(o.balls.flat().concat(Array(256).fill(0)).slice(0, 256)));
+    g.uniform1i(U('n'), Math.min(64, o.balls.length));
+    for (const k of ['freq', 'amp', 'dens', 'depth', 'seed', 'base', 'soft', 'sc']) g.uniform1f(U(k), o[k]);
+    g.uniform3f(U('sunDir'), ...(o.sun || [-0.55, 0.75, 0.42]));
+    g.uniform1f(U('rim'), o.night ? 1 : 0);
+    g.viewport(0, 0, W, H);
+    g.enable(g.SCISSOR_TEST);
+    for (let y = 0; y < H; y += 200)
+      for (let x = 0; x < W; x += 200) {
+        g.scissor(x, y, 200, 200);
+        g.drawArrays(g.TRIANGLES, 0, 3);
+        g.finish();
+      }
+    const px = new Uint8Array(W * H * 4);
+    g.readPixels(0, 0, W, H, g.RGBA, g.UNSIGNED_BYTE, px);
+    const k = new OffscreenCanvas(W, H);
+    const x = k.getContext('2d');
+    const d = x.createImageData(W, H);
+    for (let i = 0; i < W * H; i++) {
+      const j = ((H - 1 - ((i / W) | 0)) * W + (i % W)) * 4;
+      const q = Math.min(1, Math.pow((px[j] / 255) * (o.gain || 1), o.gamma || 1));
+      for (let c = 0; c < 3; c++) d.data[i * 4 + c] = o.shade[c] + (o.lit[c] - o.shade[c]) * q;
+      d.data[i * 4 + 3] = px[j + 1];
+    }
+    x.putImageData(d, 0, 0);
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(await k.convertToBlob());
+    link.download = name + '.png';
+    link.click();
+  };
+  // Одно кучевое облако: широкое плоское основание и несколько башен
+  const cloud = (r, x, y, s, z = 0) => {
+    const o = [];
+    const t = 2 + ((r() * 2) | 0);
+    for (let i = 0; i < 7; i++) {
+      const k = (i / 6) * 2 - 1;
+      o.push([x + k * s * 1.25, y + s * 0.12 * r(), z + (r() - 0.5) * s * 0.5, s * (0.34 + 0.16 * (1 - k * k))]);
+    }
+    for (let i = 0; i < t; i++) {
+      const cx = x + (r() - 0.5) * s * 1.3,
+        hgt = s * (0.45 + r() * 0.55);
+      for (let j = 0; j < 3; j++)
+        o.push([
+          cx + (r() - 0.5) * s * 0.28,
+          y + (hgt * (j + 1)) / 3,
+          z + (r() - 0.5) * s * 0.35,
+          s * (0.44 - 0.09 * j) * (0.85 + r() * 0.3),
+        ]);
+    }
+    return o;
+  };
+  const st = (s, o) => ({
+    freq: 2.7 / s,
+    amp: 2.1,
+    dens: 15 / s,
+    soft: 2.8,
+    sc: s / 0.3,
+    depth: s * 2,
+    base: -9,
+    ...o,
+  });
+  const bank = (r, y, s, vary, W = 1.78) => {
+    const o = [];
+    const n = Math.min(30, Math.ceil(W / (s * 0.62)) + 2);
+    for (let i = 0; i < n; i++) {
+      const x = -0.08 + ((i + 0.5 * r()) / (n - 2)) * (W + 0.1);
+      const h = y + (r() - 0.5) * vary;
+      o.push([x, h, (r() - 0.5) * s * 0.7, s * (0.5 + r() * 0.28)]);
+      if (r() > 0.35)
+        o.push([x + (r() - 0.5) * s * 0.4, h + s * (0.35 + r() * 0.35), (r() - 0.5) * s * 0.4, s * (0.26 + r() * 0.2)]);
+    }
+    for (let x = 0; x < W + 0.2 && o.length < 64; x += s * 1.3) o.push([x, y - s * 0.75, 0, s * 0.95]);
+    return o.slice(0, 64);
+  };
+  const LAYERS = {
+    1: () => {
+      const r = rnd(8);
+      return [
+        [0.1, 0.38, 0.7, 1.02, 1.3, 1.62]
+          .flatMap((x, i) => cloud(r, x, 0.36 + r() * 0.05, 0.09 + r() * 0.03))
+          .slice(0, 64),
+        st(0.12, { seed: 5, base: 0.34 }),
+      ];
+    },
+    2: () => {
+      const r = rnd(27);
+      return [
+        [
+          [0.42, 0.44, 0.17],
+          [1.28, 0.5, 0.2],
+        ].flatMap(([x, y, s]) => cloud(r, x, y, s)),
+        st(0.2, { seed: 6 }),
+      ];
+    },
+    3: () => {
+      const r = rnd(71);
+      return [
+        [
+          [0.2, 0.22, 0.27],
+          [1.5, 0.2, 0.3],
+        ].flatMap(([x, y, s]) => cloud(r, x, y, s)),
+        st(0.3, { seed: 7 }),
+      ];
+    },
+    4: () => [bank(rnd(52), -0.08, 0.4, 0.16), st(0.4, { seed: 8 })],
+  };
+  const COLORS = {
+    day: {
+      1: { lit: [250, 252, 255], shade: [196, 214, 240] },
+      2: { lit: [255, 255, 255], shade: [186, 202, 226] },
+      3: { lit: [255, 255, 255], shade: [172, 190, 218] },
+      4: { lit: [255, 255, 255], shade: [164, 183, 213] },
+    },
+    night: {
+      1: { lit: [150, 166, 196], shade: [27, 38, 64] },
+      2: { lit: [214, 224, 240], shade: [22, 31, 54] },
+      3: { lit: [206, 217, 236], shade: [17, 25, 45] },
+      4: { lit: [172, 184, 206], shade: [10, 15, 29] },
+    },
+  };
+  async function render(time, i) {
+    const [balls, o] = LAYERS[i]();
+    // Луна светит из-за облаков, поэтому кромки яркие, а середина тёмная
+    const light = time === 'night' ? { night: true, sun: [-0.5, 0.62, -0.3], gain: 1.15, gamma: 1.3 } : { gamma: 1.7 };
+    await bake(time + i, 2400, 1350, { balls, ...o, ...COLORS[time][i], ...light });
+  }
+  document.getElementById('render').onclick = async () => {
+    for (const time of ['day', 'night']) for (const i of [1, 2, 3, 4]) await render(time, i);
+  };
+</script>

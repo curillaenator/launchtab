@@ -162,6 +162,8 @@ describe('правила', () => {
     ['hsl(4, 100%, 57.5%)', 'danger'],
     ['rgb(255, 53, 38)', 'danger'],
     ['hsl(94, 92%, 38.75%)', 'success'],
+    ['hsl(86, 81%, 37.125%)', 'success'],
+    ['rgb(105, 171, 18)', 'success'],
     ['hsl(18, 100%, 63.5%)', 'warning'],
     ['var(--theme-neutral-300)', 'muted'],
     ['var(--theme-primary-300)', 'accent'],
@@ -171,11 +173,14 @@ describe('правила', () => {
     ]);
   });
 
-  test.each(['inherit', '#FFFFFF', null])('цвет %s убирается', (value) => {
-    const legacy = doc(paragraph(text('а', color(value))));
-    expect(convert(legacy).problems).toEqual([]);
-    expect(convert(legacy).content.content![0]!.content).toEqual([text('а')]);
-  });
+  test.each(['inherit', '#FFFFFF', null, 'rgb(0, 0, 0)', 'rgb(42, 49, 55)', 'rgb(193, 199, 208)'])(
+    'цвет %s убирается',
+    (value) => {
+      const legacy = doc(paragraph(text('а', color(value))));
+      expect(convert(legacy).problems).toEqual([]);
+      expect(convert(legacy).content.content![0]!.content).toEqual([text('а')]);
+    },
+  );
 
   test('выравнивание списка задач переходит к его абзацам', () => {
     const list = block({
@@ -222,6 +227,16 @@ describe('правила', () => {
     const backgroundColor = { backgroundColor: 'var(--theme-backgrounds-info)' };
     const row = { type: 'tableRow', content: [cell('tableCell', 'а', { backgroundColor })] };
     expect(block({ type: 'table', content: [row] }).content![0]!.content![0]!.attrs).toMatchObject({ fill: 'info' });
+  });
+
+  test.each([
+    ['#FFF0B3', 'warning'],
+    ['[object Object]', null],
+  ])('заливка %s становится %s', (backgroundColor, fill) => {
+    const row = { type: 'tableRow', content: [cell('tableCell', 'а', { backgroundColor: { backgroundColor } })] };
+    const legacy = doc({ type: 'table', content: [row] });
+    expect(convert(legacy).problems).toEqual([]);
+    expect(block(legacy.content![0]!).content![0]!.content![0]!.attrs).toMatchObject({ fill });
   });
 
   test('пустой документ', () => {

@@ -25,7 +25,10 @@ export function EditorDialog({ editor, title, className, onClose, children }: Ed
         <DialogHeader>
           <DialogTitle className='pr-8'>{title}</DialogTitle>
         </DialogHeader>
-        {children(() => setIsOpen(false))}
+        {/* Пока окно исчезает, второе нажатие вставило бы то же самое ещё раз */}
+        <div className='contents' inert={!isOpen}>
+          {children(() => setIsOpen(false))}
+        </div>
       </DialogContent>
     </Dialog>
   );

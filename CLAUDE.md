@@ -73,7 +73,7 @@ pnpm workspaces, Vite, React, TypeScript, Tailwind CSS 4, shadcn/ui, Zustand (с
 
 ```bash
 pnpm install
-pnpm dev            # новое приложение, http://localhost:5173
+pnpm dev            # новое приложение, http://localhost:5173, SecretBlock: /dev/secret-block
 pnpm build          # сборка в web/dist
 pnpm emulators       # эмулятор входа и Firestore для разработки, данные хранятся в .emulator
 pnpm typecheck && pnpm lint && pnpm test && pnpm format:check   # тесты сами поднимают отдельный эмулятор

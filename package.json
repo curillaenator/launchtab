@@ -8,7 +8,11 @@
     "node": ">=22.22.1"
   },
   "scripts": {
+    "dev": "pnpm --filter @launchtab/web dev",
+    "build": "pnpm --filter @launchtab/web build",
+    "typecheck": "pnpm -r --if-present run typecheck",
     "lint": "eslint . --max-warnings=0",
+    "test": "pnpm -r --if-present run test",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "legacy:dev": "pnpm --filter @launchtab/legacy start",

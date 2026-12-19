@@ -1,4 +1,6 @@
 packages:
+  - web
+  - packages/*
   - legacy
   - legacy/kit/*
 

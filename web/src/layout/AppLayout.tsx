@@ -27,7 +27,7 @@ export function AppLayout() {
   return (
     <QueryClientProvider client={queryClient}>
       <div className='flex min-h-svh flex-col'>
-        <header className='sticky top-0 z-10 border-b bg-background'>
+        <header className='sticky top-0 z-20 border-b bg-background'>
           <div className='mx-auto flex h-16 w-full max-w-screen-2xl items-center justify-between gap-4 px-4 md:px-6'>
             <nav aria-label={t.navigation} className='flex gap-1'>
               {SECTIONS.map(({ to, label, Icon }) => (

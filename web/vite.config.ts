@@ -9,8 +9,8 @@ export default defineConfig({
   resolve: {
     alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) },
   },
-  // Firebase весит около 650 КБ, но грузится отдельно, после первой отрисовки
-  build: { chunkSizeWarningLimit: 700 },
+  // Большие части грузятся отдельно и только когда нужны: Firebase, редактор, список эмодзи (до 750 КБ)
+  build: { chunkSizeWarningLimit: 800 },
   test: {
     environment: 'jsdom',
     setupFiles: './src/test/setup.ts',

@@ -27,6 +27,10 @@ const THEMES: Record<ThemeId, { primary: Hsl; neutralHue: number }> = {
 const DANGER: Hsl = [4, 100, 46];
 /** Прозрачность заливки кнопки destructive в shadcn. */
 export const DESTRUCTIVE_TINT: Record<ColorScheme, number> = { light: 0.1, dark: 0.2 };
+/** Тона текста, подсказок и заливок в заметках. Красный берётся из DANGER, акцентный из темы. */
+const INFO: Hsl = [210, 90, 45];
+const SUCCESS: Hsl = [140, 70, 36];
+const WARNING: Hsl = [32, 95, 44];
 const NEUTRAL_SATURATION = 6;
 const WHITE: Hsl = [0, 0, 100];
 
@@ -59,6 +63,19 @@ export function createTokens(id: ThemeId, scheme: ColorScheme) {
   const primary = hasWhiteText ? ensureContrast(visibleBrand, [WHITE], TEXT_CONTRAST, -1) : visibleBrand;
   const primaryForeground = hasWhiteText ? WHITE : neutral(10);
 
+  const fill = ([hue]: Hsl): Hsl => (isDark ? [hue, 35, 20] : [hue, 75, 92]);
+  const fills = {
+    'fill-muted': muted,
+    'fill-strong': isDark ? neutral(28) : neutral(87),
+    'fill-info': fill(INFO),
+    'fill-success': fill(SUCCESS),
+    'fill-warning': fill(WARNING),
+    'fill-danger': fill(DANGER),
+  };
+  // Любой цвет текста может попасть в ячейку с любой заливкой
+  const tone = (color: Hsl) =>
+    ensureContrast(color, [background, surface, ...Object.values(fills)], TEXT_CONTRAST, isDark ? 1 : -1);
+
   return {
     background,
     foreground,
@@ -80,6 +97,13 @@ export function createTokens(id: ThemeId, scheme: ColorScheme) {
     border: isDark ? neutral(24) : neutral(88),
     input: isDark ? neutral(30) : neutral(80),
     ring: primary,
+    ...fills,
+    'tone-muted': tone(neutral(50)),
+    'tone-accent': tone(visibleBrand),
+    'tone-info': tone(INFO),
+    'tone-success': tone(SUCCESS),
+    'tone-warning': tone(WARNING),
+    'tone-danger': tone(DANGER),
   } satisfies Record<string, Hsl>;
 }
 

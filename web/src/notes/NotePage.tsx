@@ -1,7 +1,7 @@
 import type { Note } from '@launchtab/firebase';
 import { Button, buttonVariants } from '@launchtab/ui/components/button';
 import { ChevronLeftIcon, PanelLeftIcon } from 'lucide-react';
-import { useEffect, useEffectEvent } from 'react';
+import { lazy, Suspense, useEffect, useEffectEvent } from 'react';
 import { Link, Navigate, useOutletContext, useParams } from 'react-router';
 import { EmptyState } from '@/components/EmptyState';
 import { useActionsMenu } from '@/components/useActionsMenu';
@@ -9,9 +9,13 @@ import { useLastOpened } from '@/data/lastOpened';
 import { useDictionary } from '@/i18n/useDictionary';
 import { selectSpace } from './actions';
 import { visibleNotes } from './data';
+import { NoteBodySkeleton } from './NoteBodySkeleton';
 import { NoteMenu } from './NoteMenu';
 import type { NotesContext } from './NotesPage';
 import { NoteTitle } from './NoteTitle';
+
+// Редактор, подсветка кода и схема документа нужны только на этой странице
+const NoteBody = lazy(() => import('./NoteBody'));
 
 export function NotePage() {
   const t = useDictionary().notes;
@@ -74,6 +78,9 @@ function OwnNote({ note, notes, spaces }: NotesContext & { note: Note }) {
         </div>
       </div>
       <NoteTitle note={note} />
+      <Suspense fallback={<NoteBodySkeleton />}>
+        <NoteBody note={note} notes={notes} />
+      </Suspense>
     </article>
   );
 }

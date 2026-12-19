@@ -1,0 +1,366 @@
+/* Содержимое заметки. Разметку создаёт ProseMirror, поэтому классы Tailwind к ней не применить. */
+
+.note-content {
+  min-height: 12rem;
+  padding-block: 1rem;
+  outline: none;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+  container-type: inline-size;
+}
+
+/* Место под панелью, закреплённой внизу экрана */
+@media (width < 48rem) {
+  .note-content[contenteditable='true'] {
+    padding-bottom: 5rem;
+  }
+}
+
+.note-content {
+  > * + *,
+  blockquote > * + *,
+  li > * + *,
+  li > div > * + *,
+  td > * + *,
+  th > * + *,
+  [data-type='column'] > * + *,
+  [data-node-view-content-react] > * + * {
+    margin-top: 0.75rem;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
+    font-weight: 600;
+    line-height: 1.3;
+    /* Шапка и панель закрывают верх страницы */
+    scroll-margin-top: 8rem;
+  }
+  h1 {
+    font-size: 1.75rem;
+  }
+  h2 {
+    font-size: 1.5rem;
+  }
+  h3 {
+    font-size: 1.25rem;
+  }
+  h4 {
+    font-size: 1.125rem;
+  }
+  h6 {
+    color: var(--muted-foreground);
+  }
+  > * + :is(h1, h2, h3, h4, h5, h6) {
+    margin-top: 1.5rem;
+  }
+
+  ul:not([data-type='taskList'], [data-type='table-of-contents'] *) {
+    list-style: disc;
+    padding-inline-start: 1.5rem;
+  }
+  ol {
+    list-style: decimal;
+    padding-inline-start: 1.5rem;
+  }
+  li > * + *,
+  li + li {
+    margin-top: 0.25rem;
+  }
+
+  ul[data-type='taskList'] li {
+    display: flex;
+    gap: 0.5rem;
+
+    > label {
+      display: flex;
+      height: 1.6em;
+      align-items: center;
+    }
+    > div {
+      min-width: 0;
+      flex: 1;
+    }
+    input {
+      width: 1.125rem;
+      height: 1.125rem;
+      accent-color: var(--primary);
+    }
+    &[data-checked='true'] > div > p {
+      color: var(--muted-foreground);
+      text-decoration: line-through;
+    }
+  }
+
+  a {
+    color: var(--tone-accent);
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+    cursor: pointer;
+  }
+  a[data-type='note-link'] {
+    display: block;
+    width: fit-content;
+    max-width: 100%;
+    padding: 0.375rem 0.75rem;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    text-decoration: none;
+
+    &::before {
+      content: '→ ' / '';
+    }
+    &:hover {
+      background: var(--muted);
+    }
+  }
+
+  blockquote {
+    border-inline-start: 3px solid var(--border);
+    padding-inline-start: 1rem;
+  }
+
+  hr {
+    margin-block: 1.5rem;
+    border-color: var(--border);
+
+    &.ProseMirror-selectednode {
+      border-color: var(--primary);
+    }
+  }
+
+  :not(pre) > code {
+    padding: 0.125rem 0.375rem;
+    border-radius: 0.375rem;
+    background: var(--muted);
+    font-size: 0.9em;
+  }
+
+  .tableWrapper {
+    overflow-x: auto;
+  }
+  table {
+    width: 100%;
+    table-layout: fixed;
+    border-collapse: collapse;
+  }
+  th,
+  td {
+    position: relative;
+    padding: 0.375rem 0.5rem;
+    border: 1px solid var(--input);
+    text-align: start;
+    vertical-align: top;
+  }
+  th {
+    background: var(--muted);
+    font-weight: 600;
+  }
+  .selectedCell::after {
+    position: absolute;
+    inset: 0;
+    background: color-mix(in srgb, var(--primary) 20%, transparent);
+    content: '';
+    pointer-events: none;
+  }
+  .column-resize-handle {
+    position: absolute;
+    inset-block: 0;
+    right: -2px;
+    z-index: 1;
+    width: 4px;
+    background: var(--primary);
+    pointer-events: none;
+  }
+  &.resize-cursor {
+    cursor: col-resize;
+  }
+
+  [data-type='columns'] {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+  }
+  [data-type='column'] {
+    min-width: 0;
+    flex: 1 1 0;
+  }
+  /* Границы видны, только пока колонки правят */
+  &[contenteditable='true'] [data-type='column'] {
+    border-radius: var(--radius);
+    outline: 1px dashed var(--border);
+    outline-offset: 0.375rem;
+  }
+
+  [data-type='callout'] {
+    display: flex;
+    gap: 0.75rem;
+    padding: 0.75rem 1rem;
+    border-radius: var(--radius);
+    background: var(--fill);
+
+    > span {
+      color: var(--tone);
+      padding-top: 0.125rem;
+    }
+  }
+  [data-kind='info'] {
+    --fill: var(--fill-info);
+    --tone: var(--tone-info);
+  }
+  [data-kind='warning'] {
+    --fill: var(--fill-warning);
+    --tone: var(--tone-warning);
+  }
+  [data-kind='success'] {
+    --fill: var(--fill-success);
+    --tone: var(--tone-success);
+  }
+  [data-kind='error'] {
+    --fill: var(--fill-danger);
+    --tone: var(--tone-danger);
+  }
+
+  [data-type='table-of-contents'] {
+    padding: 0.5rem;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+
+    li + li {
+      margin-top: 0;
+    }
+    li > button {
+      width: 100%;
+      min-height: 2.25rem;
+      padding: 0.25rem 0.5rem;
+      border-radius: 0.5rem;
+      color: var(--tone-accent);
+      text-align: start;
+
+      &:hover {
+        background: var(--muted);
+      }
+    }
+  }
+
+  [data-type='code-block'] {
+    padding: 0.5rem;
+    border-radius: var(--radius);
+    background: var(--muted);
+
+    pre {
+      overflow-x: auto;
+      padding: 0.5rem;
+      font-size: 0.875rem;
+      overflow-wrap: normal;
+      tab-size: 2;
+    }
+    /* TipTap задаёт коду перенос строк, а длинная строка должна прокручиваться */
+    code {
+      white-space: pre !important;
+    }
+  }
+
+  .ProseMirror-selectednode > :is([data-type='table-of-contents'], [data-type='secret-block']),
+  [data-type='columns'].ProseMirror-selectednode {
+    border-radius: var(--radius);
+    box-shadow: 0 0 0 3px var(--ring);
+  }
+  .ProseMirror-gapcursor::after {
+    border-color: var(--foreground);
+  }
+}
+
+@container (width >= 36rem) {
+  .note-content [data-type='columns'] {
+    flex-direction: row;
+
+    &[data-wide='1'] > :nth-child(1),
+    &[data-wide='2'] > :nth-child(2),
+    &[data-wide='3'] > :nth-child(3) {
+      flex-grow: 2;
+    }
+  }
+}
+
+.note-content td[data-fill],
+.note-content th[data-fill] {
+  background: var(--fill);
+}
+[data-fill='muted'] {
+  --fill: var(--fill-muted);
+}
+[data-fill='strong'] {
+  --fill: var(--fill-strong);
+}
+[data-fill='info'] {
+  --fill: var(--fill-info);
+}
+[data-fill='success'] {
+  --fill: var(--fill-success);
+}
+[data-fill='warning'] {
+  --fill: var(--fill-warning);
+}
+[data-fill='danger'] {
+  --fill: var(--fill-danger);
+}
+
+/* Цвета по имени: в тексте и на иконках меню */
+.note-content [data-color='muted'],
+[data-tone='muted'] {
+  color: var(--tone-muted) !important;
+}
+.note-content [data-color='danger'],
+[data-tone='danger'] {
+  color: var(--tone-danger) !important;
+}
+.note-content [data-color='success'],
+[data-tone='success'] {
+  color: var(--tone-success) !important;
+}
+.note-content [data-color='warning'],
+[data-tone='warning'] {
+  color: var(--tone-warning) !important;
+}
+.note-content [data-color='accent'],
+[data-tone='accent'] {
+  color: var(--tone-accent) !important;
+}
+
+/* Подсветка кода */
+.hljs-comment,
+.hljs-quote,
+.hljs-meta {
+  color: var(--tone-muted);
+}
+.hljs-keyword,
+.hljs-selector-tag,
+.hljs-literal,
+.hljs-deletion,
+.hljs-name {
+  color: var(--tone-danger);
+}
+.hljs-string,
+.hljs-regexp,
+.hljs-addition,
+.hljs-symbol {
+  color: var(--tone-success);
+}
+.hljs-number,
+.hljs-built_in,
+.hljs-type,
+.hljs-attr,
+.hljs-attribute {
+  color: var(--tone-warning);
+}
+.hljs-title,
+.hljs-section,
+.hljs-variable,
+.hljs-selector-class,
+.hljs-selector-id {
+  color: var(--tone-info);
+}

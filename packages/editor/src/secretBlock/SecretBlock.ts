@@ -1,5 +1,6 @@
 import { mergeAttributes, Node } from '@tiptap/core';
 import { ReactNodeViewRenderer } from '@tiptap/react';
+import { insertBlock } from '../insertBlock';
 import { SecretBlockView } from './SecretBlockView';
 
 declare module '@tiptap/core' {
@@ -64,7 +65,7 @@ export const SecretBlock = Node.create({
       insertSecretBlock:
         () =>
         ({ commands }) =>
-          commands.insertContent({ type: this.name }),
+          commands.command(insertBlock(({ nodes }) => nodes[this.name]!.create())),
     };
   },
 });

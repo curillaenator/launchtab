@@ -53,6 +53,23 @@ describe.each(THEME_IDS)('тема %s', (id) => {
   });
 });
 
+describe.each(THEME_IDS)('заметки в теме %s', (id) => {
+  test.each(COLOR_SCHEMES)('любой цвет текста читается на любой заливке в режиме %s', (scheme) => {
+    const tokens = Object.entries(createTokens(id, scheme));
+    const texts = tokens.filter(([name]) => name === 'foreground' || name.startsWith('tone-'));
+    const fills = tokens.filter(([name]) => name === 'background' || name.startsWith('fill-'));
+    expect(texts).toHaveLength(7);
+    expect(fills).toHaveLength(7);
+
+    const unreadable = texts.flatMap(([text, color]) =>
+      fills
+        .filter(([, background]) => contrast(color, background) < TEXT_CONTRAST)
+        .map(([background]) => `${text} / ${background}`),
+    );
+    expect(unreadable).toEqual([]);
+  });
+});
+
 test('themes.css соответствует палитре', () => {
   expect(readFileSync(new URL('../styles/themes.css', import.meta.url), 'utf8')).toBe(createThemesCss());
 });

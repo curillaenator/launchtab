@@ -36,6 +36,18 @@
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
+  --color-fill-muted: var(--fill-muted);
+  --color-fill-strong: var(--fill-strong);
+  --color-fill-info: var(--fill-info);
+  --color-fill-success: var(--fill-success);
+  --color-fill-warning: var(--fill-warning);
+  --color-fill-danger: var(--fill-danger);
+  --color-tone-muted: var(--tone-muted);
+  --color-tone-accent: var(--tone-accent);
+  --color-tone-info: var(--tone-info);
+  --color-tone-success: var(--tone-success);
+  --color-tone-warning: var(--tone-warning);
+  --color-tone-danger: var(--tone-danger);
 
   --radius-sm: calc(var(--radius) * 0.6);
   --radius-md: calc(var(--radius) * 0.8);

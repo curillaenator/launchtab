@@ -1,11 +1,11 @@
-import type { Note } from '@launchtab/firebase';
+import { SCHEMA_VERSION } from '@launchtab/editor/schema-version';
+import type { ContentNode, Note } from '@launchtab/firebase';
 import { toast } from '@launchtab/ui/components/sonner';
 import { useAccount } from '@/account/store';
 import { currentDictionary, write } from '@/data/write';
 import { getNotes, getSpaces, ownNotes, rememberNewNote, useSelectedSpace, visibleNotes, waitForNote } from './data';
 
 const EMPTY_DOCUMENT = { type: 'doc', content: [{ type: 'paragraph' }] };
-const SCHEMA_VERSION = 1;
 
 /** Выбор сразу действует в этой вкладке и запоминается в профиле для других устройств. */
 export function selectSpace(spaceId: string) {
@@ -59,6 +59,9 @@ export const createNote = (spaceId: string, onCreated: (noteId: string) => void)
     const values = { spaceId, title: '', order: api.orderAt(notes, notes.length) };
     return api.createNote(store, id, values, EMPTY_DOCUMENT, SCHEMA_VERSION);
   });
+
+export const saveNoteBody = (noteId: string, content: ContentNode) =>
+  write((api, store) => api.saveNoteBody(store, noteId, content, SCHEMA_VERSION));
 
 export const updateNote = (noteId: string, values: Partial<Pick<Note, 'title' | 'isLocked'>>) =>
   write((api, store) => api.updateNote(store, noteId, values));

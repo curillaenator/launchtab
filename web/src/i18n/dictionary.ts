@@ -1,4 +1,3 @@
-import type { SecretBlockLabels } from '@launchtab/editor';
 import type { ThemeId } from '@launchtab/ui/themes';
 import type { AccountError } from '@/account/store';
 import type { Language, Mode } from '@/preferences/store';
@@ -64,7 +63,6 @@ interface Dictionary {
     unavailable: string;
     errors: Record<VaultErrorKind, string>;
   };
-  secretBlock: SecretBlockLabels;
   themes: Record<ThemeId, string>;
   modes: Record<Mode, string>;
   starterSet: { groupName: string; spaceName: string };
@@ -233,16 +231,6 @@ export const DICTIONARIES: Record<Language, Dictionary> = {
         tooShort: 'Пароль короче 12 символов.',
         unknown: 'Не удалось сохранить. Проверьте сеть и попробуйте ещё раз.',
       },
-    },
-    secretBlock: {
-      title: 'Заголовок, виден без пароля',
-      titleHint: 'Шифруется только текст. Заголовок виден всем, кто откроет заметку.',
-      text: 'Секретный текст',
-      show: 'Показать',
-      hide: 'Скрыть',
-      copy: 'Скопировать',
-      copied: 'Скопировано',
-      damaged: 'Секрет повреждён или зашифрован другим ключом.',
     },
     themes: {
       classic: 'Классика',
@@ -424,16 +412,6 @@ export const DICTIONARIES: Record<Language, Dictionary> = {
         tooShort: 'The password is shorter than 12 characters.',
         unknown: 'Could not save. Check your connection and try again.',
       },
-    },
-    secretBlock: {
-      title: 'Title, visible without the password',
-      titleHint: 'Only the text is encrypted. Anyone who opens the note can see the title.',
-      text: 'Secret text',
-      show: 'Show',
-      hide: 'Hide',
-      copy: 'Copy',
-      copied: 'Copied',
-      damaged: 'The secret is damaged or encrypted with another key.',
     },
     themes: {
       classic: 'Classic',

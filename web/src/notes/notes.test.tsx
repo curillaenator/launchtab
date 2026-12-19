@@ -19,6 +19,7 @@ const db = vi.hoisted(() => ({}) as { spaces: Collection; notes: Collection; bod
 type Bodies = ReturnType<typeof import('@/test/fakeNoteBodies').fakeNoteBodies>;
 type Collection = ReturnType<typeof import('@/test/fakeFirebase').fakeCollection>;
 
+vi.mock('@/firebase', () => ({ firebaseClient: { db: {} } }));
 vi.mock('@launchtab/firebase', async () => {
   const { fakeCollection } = await import('@/test/fakeFirebase');
   const { orderAt } = await vi.importActual<typeof import('../../../packages/firebase/src/order')>(
@@ -59,6 +60,11 @@ vi.mock('@launchtab/firebase', async () => {
     watchNoteBody: db.bodies.watch,
     saveNote: db.bodies.save,
     getNoteImages: vi.fn(async () => []),
+    publishNote: vi.fn((store: UserStore, id: string) =>
+      db.notes.update(store, id, { publishedAt: db.bodies.notes.get(id)!.body.updatedAt }),
+    ),
+    unpublishNote: vi.fn((store: UserStore, id: string) => db.notes.update(store, id, { publishedAt: null })),
+    getPublishedNote: vi.fn(async () => null),
   };
 });
 
@@ -172,7 +178,7 @@ describe('вход на вкладку', () => {
 
   test('чужой или неизвестный адрес: заметка недоступна', async () => {
     await open('/notes/unknown');
-    expect(screen.getByRole('heading', { name: 'Заметка недоступна' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Заметка недоступна' })).toBeInTheDocument();
   });
 
   test('без спейсов предлагает создать первый', async () => {
@@ -348,5 +354,72 @@ describe('правки на двух устройствах', () => {
     const dialog = await screen.findByRole('alertdialog', { name: 'Заметку «Альфа» удалили' });
     await user.click(within(dialog).getByRole('button', { name: 'Сохранить новой заметкой' }));
     await waitFor(() => expect(titles()).toEqual(['Бета', 'Без названия', 'Альфа']));
+  });
+});
+
+describe('публикация', () => {
+  const menu = 'Действия с заметкой «Альфа»';
+
+  test('сначала уходят правки, потом доступны ссылка, обновление и снятие', async () => {
+    const { publishNote } = await import('@launchtab/firebase');
+    const { user } = await open('/notes/a');
+    await waitFor(() => expect(useNoteStates.getState().a?.phase).toBe('ready'));
+    act(() => editNoteContent('a', () => document('новое'), 'Альфа'));
+    vi.mocked(publishNote).mockImplementationOnce(async (store, id) => {
+      expect(db.bodies.notes.get(id)!.body.content).toEqual(document('новое'));
+      await db.notes.update(store, id, { publishedAt: db.bodies.notes.get(id)!.body.updatedAt });
+    });
+    await choose(user, menu, 'Опубликовать…');
+    const dialog = await screen.findByRole('dialog', { name: 'Опубликовать заметку' });
+    expect(dialog).toHaveTextContent(/Секретные блоки в копию не попадают, а схемы попадают вместе с исходником/);
+    await user.click(within(dialog).getByRole('button', { name: 'Опубликовать' }));
+
+    expect(await within(dialog).findByRole('textbox', { name: 'Ссылка' })).toHaveValue(`${location.origin}/notes/a`);
+    await user.click(within(dialog).getByRole('button', { name: 'Скопировать ссылку' }));
+    expect(await navigator.clipboard.readText()).toBe(`${location.origin}/notes/a`);
+    await user.keyboard('{Escape}');
+    expect(screen.queryByText('Есть неопубликованные правки')).not.toBeInTheDocument();
+
+    act(() => editNoteContent('a', () => document('ещё'), 'Альфа'));
+    expect(await screen.findByText('Есть неопубликованные правки')).toBeInTheDocument();
+    await choose(user, menu, 'Публикация…');
+    await user.click(await screen.findByRole('button', { name: 'Обновить публикацию' }));
+    expect(await screen.findByText('Публикация обновлена')).toBeInTheDocument();
+    expect(screen.queryByText('Есть неопубликованные правки')).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Снять с публикации' }));
+    expect(await screen.findByRole('button', { name: 'Опубликовать' })).toBeInTheDocument();
+  });
+
+  test('без сети и с несохранёнными правками не публикует', async () => {
+    const { publishNote } = await import('@launchtab/firebase');
+    const { user } = await open('/notes/a');
+    await waitFor(() => expect(useNoteStates.getState().a?.phase).toBe('ready'));
+    act(() => editNoteContent('a', () => document('новое'), 'Альфа'));
+    db.bodies.save.mockRejectedValueOnce(new Error());
+    await choose(user, menu, 'Опубликовать…');
+    await user.click(await screen.findByRole('button', { name: 'Опубликовать' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('Сначала нужно сохранить правки');
+
+    vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
+    await user.click(screen.getByRole('button', { name: 'Опубликовать' }));
+    await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('нужна сеть'));
+    expect(publishNote).not.toHaveBeenCalled();
+  });
+
+  test('гость читает копию без входа и не может её править', async () => {
+    const { getPublishedNote } = await import('@launchtab/firebase');
+    vi.mocked(getPublishedNote).mockResolvedValueOnce({
+      ...{ id: 'p', ownerId: 'boris', title: 'Справка', content: document('для всех'), schemaVersion: 1 },
+      ...{ createdAt: new Date(0), updatedAt: new Date(2026, 11, 19) },
+    });
+    useAccount.setState({ user: null, store: null });
+    render(<RouterProvider router={createMemoryRouter(routes, { initialEntries: ['/notes/p'] })} />);
+    expect(await screen.findByRole('heading', { name: 'Справка' }, { timeout: 5000 })).toBeInTheDocument();
+    expect(screen.getByText('Опубликовано 19 декабря 2026 г.')).toBeInTheDocument();
+    expect(await screen.findByText('для всех')).toBeInTheDocument();
+    expect(screen.queryByRole('textbox', { name: 'Название заметки' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('toolbar')).not.toBeInTheDocument();
+    expect(window.document.querySelector('meta[name=robots]')).toHaveAttribute('content', 'noindex');
   });
 });

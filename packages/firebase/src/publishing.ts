@@ -1,7 +1,16 @@
-import { doc, getDoc, getDocs, query, setDoc, where, writeBatch, type Firestore } from 'firebase/firestore';
+import {
+  doc,
+  getDoc,
+  getDocs,
+  query,
+  runTransaction,
+  setDoc,
+  where,
+  writeBatch,
+  type Firestore,
+} from 'firebase/firestore';
 import { compressContent, decompressContent, withoutPrivateNodes } from './content';
-import type { Note, NoteImage, PublishedNote } from './entities';
-import { getNoteBody } from './notes';
+import type { NoteImage, PublishedNote } from './entities';
 import {
   created,
   deleteAll,
@@ -14,35 +23,36 @@ import {
   type UserStore,
 } from './store';
 
-/** Создаёт или обновляет открытую копию заметки без SecretBlock. */
+/**
+ * Создаёт или обновляет открытую копию заметки без SecretBlock. Копируется то, что лежит на сервере:
+ * транзакция не даст записать копию, если заметку меняют в этот же момент.
+ */
 export async function publishNote(store: UserStore, noteId: string) {
-  const { notes, noteImages } = paths(store);
-  const [note, body] = await Promise.all([
-    getDoc(doc(notes, noteId)).then((snapshot) => readEntity<Note>(snapshot)),
-    getNoteBody(store, noteId),
-  ]);
-  if (!note || !body) throw new Error('Заметка не найдена');
-
-  const content = withoutPrivateNodes(body.content);
+  const { notes, noteBodies, noteImages } = paths(store);
   const ref = publishedNoteRef(store.db, noteId);
-  const wasPublished = (await getDoc(ref)).exists();
-  const values = {
-    ownerId: store.uid,
-    title: note.title,
-    content: toStoredBytes(await compressContent(content)),
-    schemaVersion: body.schemaVersion,
-  };
+
+  const text = await runTransaction(store.db, async (transaction) => {
+    const note = await transaction.get(doc(notes, noteId));
+    const body = await transaction.get(doc(noteBodies, noteId));
+    const copy = await transaction.get(ref);
+    if (!note.exists() || !body.exists()) throw new Error('Заметка не найдена');
+
+    const content = withoutPrivateNodes(await decompressContent(readEntity<StoredNote>(body)!.content));
+    const values = {
+      ownerId: store.uid,
+      title: note.get('title'),
+      content: toStoredBytes(await compressContent(content)),
+      schemaVersion: body.get('schemaVersion'),
+    };
+    if (copy.exists()) transaction.update(ref, { ...values, ...updated() });
+    else transaction.set(ref, { ...values, ...created() });
+    transaction.update(note.ref, { publishedAt: updated().updatedAt, ...updated() });
+    return JSON.stringify(content);
+  });
 
   // Картинка, удалённая из текста, могла остаться в базе. Публикуются только те, на которые есть ссылка
-  const text = JSON.stringify(content);
   const images = await getDocs(query(noteImages, where('noteId', '==', noteId)));
   const usedImages = images.docs.filter((image) => text.includes(image.id));
-
-  const batch = writeBatch(store.db);
-  if (wasPublished) batch.update(ref, { ...values, ...updated() });
-  else batch.set(ref, { ...values, ...created() });
-  batch.update(doc(notes, noteId), { publishedAt: updated().updatedAt, ...updated() });
-  await batch.commit();
 
   // Правила проверяют владельца картинки по опубликованной заметке, поэтому она записана раньше
   const published = publishedImagesRef(store.db, noteId);

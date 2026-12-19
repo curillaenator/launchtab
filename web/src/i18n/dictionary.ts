@@ -1,6 +1,7 @@
 import type { ThemeId } from '@launchtab/ui/themes';
 import type { AccountError } from '@/account/store';
 import type { Language, Mode } from '@/preferences/store';
+import type { PublishProblem } from '@/notes/actions';
 import type { SaveStatus } from '@/notes/sync/state';
 import type { IconMode } from '@/tabs/icons';
 import type { VaultErrorKind } from '@/vault/store';
@@ -166,6 +167,23 @@ interface Dictionary {
     decideLater: string;
     copyTitle: (title: string) => string;
     copySaved: string;
+    publishMenu: string;
+    publicationMenu: string;
+    publishTitle: string;
+    publication: string;
+    publishText: string;
+    publish: string;
+    updatePublication: string;
+    unpublish: string;
+    copyLink: string;
+    linkCopied: string;
+    address: string;
+    publishedNow: string;
+    publicationUpdated: string;
+    unpublished: string;
+    hasUnpublishedEdits: string;
+    publishProblems: Record<PublishProblem, string>;
+    publishedOn: (date: string) => string;
   };
   notFound: { title: string; home: string };
 }
@@ -380,6 +398,28 @@ export const DICTIONARIES: Record<Language, Dictionary> = {
       decideLater: 'Решить позже',
       copyTitle: (title) => (title ? `${title} (копия)` : 'Копия'),
       copySaved: 'Ваша версия сохранена отдельной заметкой',
+      publishMenu: 'Опубликовать…',
+      publicationMenu: 'Публикация…',
+      publishTitle: 'Опубликовать заметку',
+      publication: 'Заметка опубликована',
+      publishText:
+        'Прочитать её сможет любой, у кого есть ссылка. Видна копия на момент публикации: новые правки попадут в неё, только когда вы её обновите. Секретные блоки в копию не попадают, а схемы попадают вместе с исходником.',
+      publish: 'Опубликовать',
+      updatePublication: 'Обновить публикацию',
+      unpublish: 'Снять с публикации',
+      copyLink: 'Скопировать ссылку',
+      linkCopied: 'Ссылка скопирована',
+      address: 'Ссылка',
+      publishedNow: 'Заметка опубликована',
+      publicationUpdated: 'Публикация обновлена',
+      unpublished: 'Заметка больше не опубликована',
+      hasUnpublishedEdits: 'Есть неопубликованные правки',
+      publishProblems: {
+        offline: 'Для публикации нужна сеть.',
+        unsaved: 'Сначала нужно сохранить правки, а сейчас это не получается. Состояние видно над заметкой.',
+        failed: 'Не всё удалось записать. Проверьте сеть и повторите.',
+      },
+      publishedOn: (date) => `Опубликовано ${date}`,
     },
     notFound: { title: 'Страница не найдена', home: 'На главную' },
   },
@@ -586,6 +626,28 @@ export const DICTIONARIES: Record<Language, Dictionary> = {
       decideLater: 'Decide later',
       copyTitle: (title) => (title ? `${title} (copy)` : 'Copy'),
       copySaved: 'Your version is saved as a separate note',
+      publishMenu: 'Publish…',
+      publicationMenu: 'Publication…',
+      publishTitle: 'Publish note',
+      publication: 'The note is published',
+      publishText:
+        'Anyone with the link can read it. They see a copy made when you publish: new edits get there only when you update it. Secret blocks are left out, diagrams are included with their source.',
+      publish: 'Publish',
+      updatePublication: 'Update publication',
+      unpublish: 'Unpublish',
+      copyLink: 'Copy link',
+      linkCopied: 'Link copied',
+      address: 'Link',
+      publishedNow: 'The note is published',
+      publicationUpdated: 'The publication is updated',
+      unpublished: 'The note is no longer published',
+      hasUnpublishedEdits: 'There are unpublished edits',
+      publishProblems: {
+        offline: 'Publishing needs a connection.',
+        unsaved: 'Your edits have to be saved first, and that is not working now. See the status above the note.',
+        failed: 'Not everything was written. Check your connection and try again.',
+      },
+      publishedOn: (date) => `Published on ${date}`,
     },
     notFound: { title: 'Page not found', home: 'Go home' },
   },

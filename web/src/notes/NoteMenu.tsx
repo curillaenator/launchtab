@@ -10,6 +10,7 @@ import {
   ArrowDownIcon,
   ArrowUpIcon,
   FolderInputIcon,
+  GlobeIcon,
   LockIcon,
   LockOpenIcon,
   PencilIcon,
@@ -22,6 +23,7 @@ import { NameDialog } from '@/components/NameDialog';
 import type { useActionsMenu } from '@/components/useActionsMenu';
 import { useDictionary } from '@/i18n/useDictionary';
 import { deleteNote, MAX_NOTE_TITLE, moveNote, renameNote, requireNetwork, setNoteLocked, shiftNote } from './actions';
+import { PublishDialog } from './PublishDialog';
 import { useNoteStates } from './sync/state';
 
 interface NoteMenuProps {
@@ -38,7 +40,7 @@ interface NoteMenuProps {
 /** Меню заметки в списке и на её странице. */
 export function NoteMenu({ note, index, count, spaceId, spaces, menu, className }: NoteMenuProps) {
   const { common, notes: t } = useDictionary();
-  const [dialog, setDialog] = useState<'rename' | 'delete' | null>(null);
+  const [dialog, setDialog] = useState<'rename' | 'publish' | 'delete' | null>(null);
   const close = () => setDialog(null);
   const unsavedTitle = useNoteStates((states) => states[note.id]?.title);
   const title = (unsavedTitle ?? note.title) || t.untitled;
@@ -80,6 +82,10 @@ export function NoteMenu({ note, index, count, spaceId, spaces, menu, className 
           {note.isLocked ? <LockOpenIcon aria-hidden /> : <LockIcon aria-hidden />}
           {note.isLocked ? t.unlock : t.lock}
         </DropdownMenuItem>
+        <DropdownMenuItem onClick={() => setDialog('publish')}>
+          <GlobeIcon aria-hidden />
+          {note.publishedAt ? t.publicationMenu : t.publishMenu}
+        </DropdownMenuItem>
         <DropdownMenuSeparator />
         <DropdownMenuItem variant='destructive' onClick={() => requireNetwork() && setDialog('delete')}>
           <Trash2Icon aria-hidden />
@@ -96,6 +102,7 @@ export function NoteMenu({ note, index, count, spaceId, spaces, menu, className 
           onClose={close}
         />
       )}
+      {dialog === 'publish' && <PublishDialog note={note} onClose={close} />}
       {dialog === 'delete' && (
         <ConfirmDialog
           title={t.deleteNoteTitle(title)}

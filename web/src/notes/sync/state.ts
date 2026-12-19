@@ -20,6 +20,8 @@ export interface NoteState {
   title: string | null;
   images: LoadedImages | null;
   status: SaveStatus;
+  /** Когда содержимое или название последний раз записаны на сервер. */
+  savedAt: Date | null;
   problem: Problem | null;
   /** Окно с выбором закрыли, не выбрав. */
   isPostponed: boolean;
@@ -31,6 +33,7 @@ export const INITIAL_STATE: NoteState = {
   title: null,
   images: null,
   status: 'saved',
+  savedAt: null,
   problem: null,
   isPostponed: false,
 };

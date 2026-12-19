@@ -82,7 +82,7 @@ export const discardNote = (noteId: string) => sessions.get(noteId)?.discard();
 export async function sendAllNotes(): Promise<boolean> {
   if (!account) return true;
   const { uid } = account;
-  const sending = Promise.all([...sessions.values()].map((session) => session.send()));
+  const sending = Promise.all([...sessions.values()].map((session) => session.flush()));
   await Promise.race([sending, new Promise((resolve) => setTimeout(resolve, SIGN_OUT_TIMEOUT))]);
   if ([...sessions.values()].some((session) => session.isDirty())) return false;
   return !(await hasDrafts(uid).catch(() => false));

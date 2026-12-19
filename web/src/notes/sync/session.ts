@@ -107,6 +107,7 @@ export function createSession(store: UserStore, noteId: string, onClose: () => v
       return;
     }
     remote = { body, hash: hashOf(body.content) };
+    set({ savedAt: body.updatedAt });
     if (isReady()) settle();
     else if (isFromCache && navigator.onLine && body.version !== null) {
       // Правка поверх старой версии из кэша закончилась бы лишним вопросом
@@ -235,6 +236,21 @@ export function createSession(store: UserStore, noteId: string, onClose: () => v
     void send();
   }
 
+  /** Ждёт, пока уйдут все правки. false, если сейчас их не отправить. */
+  function flush(): Promise<boolean> {
+    void send();
+    return new Promise((resolve) => {
+      const stop = useNoteStates.subscribe(check);
+      function check() {
+        const isSent = !isDirty();
+        if (!isSent && !isClosed && !state().problem && state().status === 'saving') return;
+        stop();
+        resolve(isSent);
+      }
+      check();
+    });
+  }
+
   // ===== Жизнь сеанса =====
 
   function close() {
@@ -311,6 +327,7 @@ export function createSession(store: UserStore, noteId: string, onClose: () => v
       edited();
     },
     send,
+    flush,
     retryLoading: () => void watch(),
     /** Страницу закрывают: записать черновик, не дожидаясь очереди, и попробовать отправить. */
     hide() {

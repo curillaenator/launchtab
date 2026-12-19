@@ -1,4 +1,5 @@
 import { SCHEMA_VERSION } from '@launchtab/editor/schema-version';
+import type * as Firebase from '@launchtab/firebase';
 import type { Note } from '@launchtab/firebase';
 import { toast } from '@launchtab/ui/components/sonner';
 import { useAccount } from '@/account/store';
@@ -119,6 +120,30 @@ export function shiftNote(note: Note, screenSpaceId: string, offset: -1 | 1) {
   const index = visibleNotes(getSpaces(), getNotes(), screenSpaceId).findIndex((item) => item.id === note.id);
   return moveNote(note.id, screenSpaceId, index + offset);
 }
+
+export type PublishProblem = 'offline' | 'unsaved' | 'failed';
+
+async function changePublication(
+  run: (api: typeof Firebase, store: Firebase.UserStore) => Promise<void>,
+): Promise<PublishProblem | null> {
+  const { store } = useAccount.getState();
+  if (!navigator.onLine) return 'offline';
+  try {
+    await run(await import('@launchtab/firebase'), store!);
+    return null;
+  } catch {
+    return 'failed';
+  }
+}
+
+/** Публикует то, что сохранено на сервере, поэтому сначала отправляет правки. */
+export async function publishNote(noteId: string) {
+  const session = getNoteSession(noteId);
+  if (navigator.onLine && session && !(await session.flush())) return 'unsaved';
+  return changePublication((api, store) => api.publishNote(store, noteId));
+}
+
+export const unpublishNote = (noteId: string) => changePublication((api, store) => api.unpublishNote(store, noteId));
 
 export function deleteNote(noteId: string) {
   discardNote(noteId);

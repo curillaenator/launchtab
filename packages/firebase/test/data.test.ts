@@ -89,8 +89,9 @@ async function saveContent(store: UserStore, noteId: string, content: ContentNod
   expect(await saveNote(store, noteId, { content, schemaVersion }, version)).toEqual({ status: 'saved' });
 }
 
-const noteMap = async (store: UserStore) =>
-  new Map((await first<Note[]>(watchNotes, store)).map((note) => [note.title, note]));
+/** Другой клиент: первое значение подписки берётся из кэша, а транзакции в него не пишут. */
+const noteMap = async ({ uid }: UserStore) =>
+  new Map((await first<Note[]>(watchNotes, user(uid))).map((note) => [note.title, note]));
 
 const image = { mimeType: 'image/webp', data: new Uint8Array([1, 2, 3]), width: 4, height: 3 } as const;
 
@@ -182,8 +183,7 @@ describe('заметки', () => {
     expect(await saveNote(store, noteId, { title: 'Моя', schemaVersion: 9 }, next)).toEqual({ status: 'saved' });
     // Правка одного названия не трогает содержимое и версию схемы
     expect(await getNoteBody(store, noteId)).toMatchObject({ content: text('чужой'), schemaVersion: 1 });
-    // Другой клиент: у этого в кэше ещё прежнее название
-    expect([...(await noteMap(user('anna'))).keys()]).toEqual(['Моя']);
+    expect([...(await noteMap(store)).keys()]).toEqual(['Моя']);
   });
 
   test('переименование из списка тоже меняет версию', async () => {

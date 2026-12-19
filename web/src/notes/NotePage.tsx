@@ -3,7 +3,6 @@ import { Button, buttonVariants } from '@launchtab/ui/components/button';
 import { ChevronLeftIcon, PanelLeftIcon } from 'lucide-react';
 import { lazy, Suspense, useEffect, useEffectEvent } from 'react';
 import { Link, Navigate, useOutletContext, useParams } from 'react-router';
-import { EmptyState } from '@/components/EmptyState';
 import { ErrorState } from '@/components/ErrorState';
 import { useActionsMenu } from '@/components/useActionsMenu';
 import { useLastOpened } from '@/data/lastOpened';
@@ -17,12 +16,14 @@ import { NoteTitle } from './NoteTitle';
 import { SaveStatus } from './SaveStatus';
 import { getNoteSession, openNote, sendNote } from './sync';
 import { useNoteStates } from './sync/state';
+import { useHasUnpublishedEdits } from './useHasUnpublishedEdits';
 
 // Редактор, подсветка кода и схема документа нужны только на этой странице
 const NoteBody = lazy(() => import('./NoteBody'));
+const PublishedNote = lazy(() => import('./PublishedNote'));
 
+/** Своя заметка, а если такой нет, открытая копия чужой. */
 export function NotePage() {
-  const t = useDictionary().notes;
   const { noteId } = useParams();
   const context = useOutletContext<NotesContext | null>();
   const lastNoteId = useLastOpened((state) => state.noteId);
@@ -31,12 +32,21 @@ export function NotePage() {
   if (note) return <OwnNote key={note.id} note={note} {...context!} />;
   // Открытую заметку только что удалили: здесь или на другом устройстве
   if (context && noteId === lastNoteId) return <Navigate to='/notes' replace />;
-  return <EmptyState title={t.unavailable} text={t.unavailableText} />;
+  return (
+    <>
+      {/* React переносит его в head */}
+      <meta name='robots' content='noindex' />
+      <Suspense fallback={<NoteBodySkeleton />}>
+        <PublishedNote key={noteId} noteId={noteId!} />
+      </Suspense>
+    </>
+  );
 }
 
 function OwnNote({ note, notes, spaces }: NotesContext & { note: Note }) {
   const t = useDictionary().notes;
   const menu = useActionsMenu();
+  const hasUnpublishedEdits = useHasUnpublishedEdits(note);
   const isListHidden = useLastOpened((state) => state.isNoteListHidden);
   // Заметка без спейса видна в первом
   const spaceId = spaces.find((space) => space.id === note.spaceId)?.id ?? spaces[0]?.id;
@@ -94,6 +104,7 @@ function OwnNote({ note, notes, spaces }: NotesContext & { note: Note }) {
         </div>
       </div>
       <NoteTitle note={note} />
+      {hasUnpublishedEdits && <p className='text-sm text-muted-foreground'>{t.hasUnpublishedEdits}</p>}
       <OwnNoteBody note={note} notes={notes} />
     </article>
   );

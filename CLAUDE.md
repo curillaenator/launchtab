@@ -48,7 +48,7 @@ pnpm workspaces, Vite, React, TypeScript, Tailwind CSS 4, shadcn/ui, Zustand (с
 
 - `.env` не коммитить. Ключи и содержимое заметок не выводить в логи, журналы и коммиты.
 - Расшифрованное содержимое SecretBlock не должно попадать в документ TipTap, базу, кэш, логи и опубликованные копии. См. [спецификацию](docs/specs/003-secret-block.md).
-- Изменение `firestore.rules` сопровождается тестами правил (после этапа 3).
+- Изменение `firestore.rules` сопровождается тестами в `packages/firebase/test/rules.test.ts`.
 
 ## Процесс разработки
 
@@ -75,7 +75,8 @@ pnpm workspaces, Vite, React, TypeScript, Tailwind CSS 4, shadcn/ui, Zustand (с
 pnpm install
 pnpm dev            # новое приложение, http://localhost:5173
 pnpm build          # сборка в web/dist
-pnpm typecheck && pnpm lint && pnpm test && pnpm format:check
+pnpm emulators       # эмулятор входа и Firestore для разработки, данные хранятся в .emulator
+pnpm typecheck && pnpm lint && pnpm test && pnpm format:check   # тесты сами поднимают отдельный эмулятор
 
 pnpm legacy:dev      # старое приложение, http://localhost:5555
 pnpm legacy:build    # сборка в legacy/build

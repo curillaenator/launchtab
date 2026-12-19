@@ -26,26 +26,27 @@
 
 | Путь | Поля |
 |---|---|
-| `users/{uid}/preferences/main` | тема, тёмный режим, фон, последний спейс |
+| `users/{uid}/preferences/main` | `theme`, `mode`, `language`, `background`, `lastSpaceId` |
 | `users/{uid}/linkGroups/{groupId}` | `name`, `order` |
 | `users/{uid}/links/{linkId}` | `groupId`, `title`, `url`, `iconUrl`, `order` |
 | `users/{uid}/spaces/{spaceId}` | `name`, `order` |
-| `users/{uid}/notes/{noteId}` | `spaceId`, `title`, `order`, `isLocked`, `publishedAt` |
-| `users/{uid}/noteBodies/{noteId}` | сжатый JSON TipTap, версия схемы |
-| `users/{uid}/noteImages/{imageId}` | `noteId`, `mimeType`, `data`, размеры |
+| `users/{uid}/notes/{noteId}` | `spaceId`, `parentId`, `title`, `order`, `isLocked`, `publishedAt` |
+| `users/{uid}/noteBodies/{noteId}` | `content` (JSON TipTap, сжатый gzip), `schemaVersion` |
+| `users/{uid}/noteImages/{imageId}` | `noteId`, `mimeType`, `data`, `width`, `height` |
 | `users/{uid}/vault/main` | параметры и обёрнутые ключи, см. [003](003-secret-block.md) |
-| `publishedNotes/{noteId}` | копия опубликованной заметки, чтение по ID без входа |
+| `publishedNotes/{noteId}` | `ownerId`, `title`, `content`, `schemaVersion`; чтение по ID без входа |
 | `publishedNotes/{noteId}/images/{imageId}` | картинки опубликованной заметки |
 
-У всех документов есть `createdAt` и `updatedAt`. Новые пути не пересекаются со старыми, поэтому старое приложение продолжает работать на своих данных.
+У всех документов есть `createdAt` и `updatedAt`. `updatedAt` ставит сервер, `createdAt` после создания не меняется: это проверяют правила. Новые пути не пересекаются со старыми, поэтому старое приложение продолжает работать на своих данных.
 
 ## Операции
 
 - **Перенос ссылки между группами:** меняются `groupId` и `order` одного документа.
-- **Перенос заметки между спейсами:** меняются `spaceId` и `order` одного документа. Тело, картинки и ссылка на заметку не меняются.
+- **Перенос заметки между спейсами:** меняются `spaceId`, `parentId` и `order`. Вложенные заметки переезжают вместе с ней, у них меняется только `spaceId`. Тело, картинки и ссылка на заметку не меняются.
+- **Вложенность:** `parentId` указывает на заметку-родителя, `null` означает верхний уровень спейса. Вложенные заметки есть в старом приложении (`path` и `hierarchy`), без этого поля структура потерялась бы. При удалении заметки вложенные поднимаются на её уровень.
 - **Сортировка:** `order` хранит дробный индекс, поэтому меняется только перемещённый элемент.
 - **Удаление группы или спейса с содержимым:** пакетная запись с подтверждением.
-- **Публикация:** создаётся отдельная копия в `publishedNotes` без SecretBlock. Снятие с публикации удаляет копию. Список опубликованных заметок получить нельзя.
+- **Публикация:** создаётся отдельная копия в `publishedNotes` без SecretBlock и без картинок, на которые нет ссылки в тексте. Снятие с публикации удаляет копию. Список опубликованных заметок получить нельзя.
 
 ## Картинки
 

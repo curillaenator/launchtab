@@ -29,3 +29,6 @@ ui-debug.log*
 
 # снимки playwright MCP
 .playwright-mcp/
+
+# данные эмулятора для разработки
+.emulator/

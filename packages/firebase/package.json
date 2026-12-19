@@ -1,0 +1,22 @@
+{
+  "name": "@launchtab/firebase",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p .",
+    "test": "../../scripts/emulators.sh test"
+  },
+  "dependencies": {
+    "firebase": "13.5.1",
+    "fractional-indexing": "4.0.0"
+  },
+  "devDependencies": {
+    "@firebase/rules-unit-testing": "6.0.0",
+    "typescript": "6.0.3",
+    "vitest": "5.1.2"
+  }
+}

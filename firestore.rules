@@ -1,6 +1,151 @@
 rules_version = '2';
 service cloud.firestore {
    match /databases/{database}/documents {
+
+     // ===== Новое приложение, см. docs/specs/002-data-model.md =====
+
+     function isOwner(userId) {
+       return request.auth != null && request.auth.uid == userId;
+     }
+     // Ровно эти поля, время изменения ставит сервер, время создания не меняется
+     function hasFields(fields) {
+       let data = request.resource.data;
+       let names = fields.concat(['createdAt', 'updatedAt']);
+       return data.keys().hasOnly(names) && data.keys().hasAll(names)
+         && data.updatedAt == request.time
+         && data.createdAt is timestamp && data.createdAt <= request.time
+         && (resource == null || data.createdAt == resource.data.createdAt);
+     }
+     function isText(value, max) {
+       return value is string && value.size() <= max;
+     }
+     function isTextOrNull(value, max) {
+       return value == null || isText(value, max);
+     }
+     function isId(value) {
+       return isText(value, 128) && value.size() > 0;
+     }
+     function isOrder(value) {
+       return isText(value, 512) && value.matches('^[0-9A-Za-z]+$');
+     }
+     function isImage(data) {
+       return data.mimeType in ['image/webp', 'image/jpeg', 'image/png', 'image/gif']
+         && data.data is bytes
+         && data.width is int && data.width > 0
+         && data.height is int && data.height > 0;
+     }
+
+     match /users/{userId}/preferences/{docId} {
+       function isValid() {
+         let data = request.resource.data;
+         return docId == 'main'
+           && hasFields(['theme', 'mode', 'language', 'background', 'lastSpaceId'])
+           && isText(data.theme, 64) && isText(data.mode, 64) && isText(data.language, 64)
+           && isTextOrNull(data.background, 64) && isTextOrNull(data.lastSpaceId, 128);
+       }
+       allow read, delete: if isOwner(userId);
+       allow create, update: if isOwner(userId) && isValid();
+     }
+     match /users/{userId}/linkGroups/{groupId} {
+       function isValid() {
+         let data = request.resource.data;
+         return hasFields(['name', 'order']) && isText(data.name, 500) && isOrder(data.order);
+       }
+       allow read, delete: if isOwner(userId);
+       allow create, update: if isOwner(userId) && isValid();
+     }
+     match /users/{userId}/links/{linkId} {
+       function isValid() {
+         let data = request.resource.data;
+         return hasFields(['groupId', 'title', 'url', 'iconUrl', 'order'])
+           && isId(data.groupId) && isText(data.title, 500) && isText(data.url, 8192)
+           && isTextOrNull(data.iconUrl, 8192) && isOrder(data.order);
+       }
+       allow read, delete: if isOwner(userId);
+       allow create, update: if isOwner(userId) && isValid();
+     }
+     match /users/{userId}/spaces/{spaceId} {
+       function isValid() {
+         let data = request.resource.data;
+         return hasFields(['name', 'order']) && isText(data.name, 500) && isOrder(data.order);
+       }
+       allow read, delete: if isOwner(userId);
+       allow create, update: if isOwner(userId) && isValid();
+     }
+     match /users/{userId}/notes/{noteId} {
+       function isValid() {
+         let data = request.resource.data;
+         return hasFields(['spaceId', 'parentId', 'title', 'order', 'isLocked', 'publishedAt'])
+           && isId(data.spaceId) && (data.parentId == null || isId(data.parentId)) && data.parentId != noteId
+           && isText(data.title, 500) && isOrder(data.order) && data.isLocked is bool
+           && (data.publishedAt == null || data.publishedAt is timestamp);
+       }
+       allow read, delete: if isOwner(userId);
+       allow create, update: if isOwner(userId) && isValid();
+     }
+     match /users/{userId}/noteBodies/{noteId} {
+       function isValid() {
+         let data = request.resource.data;
+         return hasFields(['content', 'schemaVersion'])
+           && data.content is bytes && data.schemaVersion is int;
+       }
+       allow read, delete: if isOwner(userId);
+       allow create, update: if isOwner(userId) && isValid();
+     }
+     match /users/{userId}/noteImages/{imageId} {
+       function isValid() {
+         let data = request.resource.data;
+         return hasFields(['noteId', 'mimeType', 'data', 'width', 'height']) && isId(data.noteId) && isImage(data);
+       }
+       allow read, delete: if isOwner(userId);
+       allow create, update: if isOwner(userId) && isValid();
+     }
+     match /users/{userId}/vault/{docId} {
+       function isWrappedKey(value) {
+         return value.keys().hasOnly(['kdf', 'iterations', 'salt', 'iv', 'key'])
+           && value.kdf == 'PBKDF2-SHA-256'
+           && value.iterations is int && value.iterations >= 600000
+           && value.salt is bytes && value.salt.size() >= 16
+           && value.iv is bytes && value.iv.size() == 12
+           && value.key is bytes && value.key.size() == 48;
+       }
+       function isValid() {
+         let data = request.resource.data;
+         return docId == 'main' && hasFields(['version', 'keyId', 'password', 'recovery'])
+           && data.version == 1 && isId(data.keyId)
+           && isWrappedKey(data.password) && isWrappedKey(data.recovery);
+       }
+       // Удаление и смена keyId запрещены: вместе с ключом данных пропали бы все секреты
+       allow read: if isOwner(userId);
+       allow create: if isOwner(userId) && isValid();
+       allow update: if isOwner(userId) && isValid() && request.resource.data.keyId == resource.data.keyId;
+     }
+     match /publishedNotes/{noteId} {
+       function isValid() {
+         let data = request.resource.data;
+         return hasFields(['ownerId', 'title', 'content', 'schemaVersion'])
+           && isOwner(data.ownerId) && isText(data.title, 500)
+           && data.content is bytes && data.schemaVersion is int;
+       }
+       // Список недоступен никому: иначе можно выгрузить все опубликованные заметки
+       allow get: if true;
+       allow create: if isValid() && exists(/databases/$(database)/documents/users/$(request.auth.uid)/notes/$(noteId));
+       allow update: if isOwner(resource.data.ownerId) && isValid();
+       allow delete: if isOwner(resource.data.ownerId);
+
+       match /images/{imageId} {
+         function ownsNote() {
+           return isOwner(get(/databases/$(database)/documents/publishedNotes/$(noteId)).data.ownerId);
+         }
+         allow get: if true;
+         allow list, delete: if ownsNote();
+         allow create, update: if hasFields(['mimeType', 'data', 'width', 'height'])
+           && isImage(request.resource.data) && ownsNote();
+       }
+     }
+
+     // ===== Старое приложение: нужно для отката, не менять =====
+
      match /users/{userId} {
        allow read, write: if request.auth != null && request.auth.uid == userId;
      }

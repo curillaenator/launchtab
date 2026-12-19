@@ -9,6 +9,7 @@ autoInstallPeers: false
 
 # Скрипты установки этих пакетов проекту не нужны
 allowBuilds:
+  '@firebase/util': false
   '@parcel/watcher': false
   '@react-spring/core': false
   protobufjs: false

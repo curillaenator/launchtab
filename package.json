@@ -9,6 +9,7 @@
   },
   "scripts": {
     "dev": "pnpm --filter @launchtab/web dev",
+    "emulators": "scripts/emulators.sh dev",
     "build": "pnpm --filter @launchtab/web build",
     "typecheck": "pnpm -r --if-present run typecheck",
     "lint": "eslint . --max-warnings=0",

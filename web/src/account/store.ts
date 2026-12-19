@@ -1,7 +1,7 @@
 import type { User } from '@launchtab/firebase';
 import { create } from 'zustand';
 
-export type AccountError = 'signIn' | 'signOut' | 'sync';
+export type AccountError = 'load' | 'signIn' | 'signOut' | 'sync';
 
 interface AccountStore {
   /** undefined, пока Firebase не восстановил сессию. */

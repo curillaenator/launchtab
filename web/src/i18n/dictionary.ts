@@ -1,3 +1,4 @@
+import type { SecretBlockLabels } from '@launchtab/editor';
 import type { ThemeId } from '@launchtab/ui/themes';
 import type { AccountError } from '@/account/store';
 import type { Language, Mode } from '@/preferences/store';
@@ -43,6 +44,7 @@ interface Dictionary {
     unavailable: string;
     errors: Record<VaultErrorKind, string>;
   };
+  secretBlock: SecretBlockLabels;
   themes: Record<ThemeId, string>;
   modes: Record<Mode, string>;
   tabs: { empty: string };
@@ -72,6 +74,7 @@ export const DICTIONARIES: Record<Language, Dictionary> = {
       signOut: 'Выйти',
       hideError: 'Скрыть',
       errors: {
+        load: 'Не удалось загрузить вход в аккаунт. Проверьте сеть и перезагрузите страницу.',
         signIn: 'Не удалось войти. Проверьте сеть и разрешение на всплывающие окна.',
         signOut: 'Не удалось выйти. Попробуйте ещё раз.',
         sync: 'Настройки не сохранились в профиле. Перезагрузите страницу.',
@@ -117,6 +120,16 @@ export const DICTIONARIES: Record<Language, Dictionary> = {
         unknown: 'Не удалось сохранить. Проверьте сеть и попробуйте ещё раз.',
       },
     },
+    secretBlock: {
+      title: 'Заголовок, виден без пароля',
+      titleHint: 'Шифруется только текст. Заголовок виден всем, кто откроет заметку.',
+      text: 'Секретный текст',
+      show: 'Показать',
+      hide: 'Скрыть',
+      copy: 'Скопировать',
+      copied: 'Скопировано',
+      damaged: 'Секрет повреждён или зашифрован другим ключом.',
+    },
     themes: {
       classic: 'Классика',
       wine: 'Вино',
@@ -150,6 +163,7 @@ export const DICTIONARIES: Record<Language, Dictionary> = {
       signOut: 'Sign out',
       hideError: 'Dismiss',
       errors: {
+        load: 'Could not load sign-in. Check your connection and reload the page.',
         signIn: 'Could not sign in. Check your connection and allow pop-ups.',
         signOut: 'Could not sign out. Please try again.',
         sync: 'Settings were not saved to your profile. Reload the page.',
@@ -194,6 +208,16 @@ export const DICTIONARIES: Record<Language, Dictionary> = {
         tooShort: 'The password is shorter than 12 characters.',
         unknown: 'Could not save. Check your connection and try again.',
       },
+    },
+    secretBlock: {
+      title: 'Title, visible without the password',
+      titleHint: 'Only the text is encrypted. Anyone who opens the note can see the title.',
+      text: 'Secret text',
+      show: 'Show',
+      hide: 'Hide',
+      copy: 'Copy',
+      copied: 'Copied',
+      damaged: 'The secret is damaged or encrypted with another key.',
     },
     themes: {
       classic: 'Classic',

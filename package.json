@@ -8,8 +8,26 @@
     "node": ">=22.22.1"
   },
   "scripts": {
+    "lint": "eslint . --max-warnings=0",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
     "legacy:dev": "pnpm --filter @launchtab/legacy start",
     "legacy:build": "pnpm --filter @launchtab/legacy build",
-    "legacy:deploy": "pnpm --filter @launchtab/legacy run deploy"
+    "legacy:deploy": "pnpm --filter @launchtab/legacy run deploy",
+    "prepare": "husky"
+  },
+  "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "@types/node": "26.6.12",
+    "eslint": "10.17.0",
+    "eslint-plugin-react-hooks": "7.1.1",
+    "eslint-plugin-react-refresh": "0.5.8",
+    "globals": "17.15.0",
+    "husky": "9.1.7",
+    "lint-staged": "17.7.0",
+    "prettier": "3.10.3",
+    "prettier-plugin-tailwindcss": "0.8.1",
+    "typescript": "6.0.3",
+    "typescript-eslint": "8.76.0"
   }
 }

@@ -2,3 +2,4 @@ legacy/
 dist/
 pnpm-lock.yaml
 *.md
+backup/

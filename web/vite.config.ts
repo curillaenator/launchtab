@@ -9,6 +9,8 @@ export default defineConfig({
   resolve: {
     alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) },
   },
+  // Dev-сервер отдаёт любые файлы workspace. Копия рабочей базы не должна быть доступна по сети
+  server: { fs: { deny: ['.env', '.env.*', '*.{crt,pem}', '**/.git/**', '**/backup/**'] } },
   // Большие части грузятся отдельно и только когда нужны: Firebase, редактор, список эмодзи (до 750 КБ)
   build: { chunkSizeWarningLimit: 800 },
   test: {
